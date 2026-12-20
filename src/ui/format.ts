@@ -1,3 +1,4 @@
+import type { DayType, EvidenceLevel } from '../config/nutrition.config'
 import type { BlockAction, CheckpointStatus } from '../domain/block'
 import type { ProgressionModifier } from '../domain/checkIn'
 import type { Exercise, FatigueTag, GoalMetric, IssueType, LoadType, MilestonePlan, ProgressionModel, Technique } from '../domain/models'
@@ -263,4 +264,19 @@ export const replanReasonText: Record<MilestonePlan['reason'], string> = {
   behind: 'Re-planned: dates moved to stay realistic',
   missedSessions: 'Re-planned after missed sessions',
   manual: 'Re-planned manually',
+}
+
+/** Kind of training day, for nutrition targets. */
+export const dayTypeText: Record<DayType, string> = {
+  rest: 'Rest day',
+  strength: 'Strength day',
+  easyRun: 'Easy run day',
+  longRun: 'Long run day',
+  carbLoad: 'Carb loading (race in 1–2 days)',
+}
+
+export const evidenceLevelText: Record<EvidenceLevel, string> = {
+  strong: '✅ Strong',
+  moderate: '🟡 Moderate',
+  weak: '⚪ Weak',
 }

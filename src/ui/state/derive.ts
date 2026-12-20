@@ -4,6 +4,8 @@ import { balanceConfig, balancePairs } from '../../config/balance.config'
 import { habits as habitList } from '../../config/habits.config'
 import { blockTemplatesById } from '../../config/blocks.config'
 import { plansById } from '../../config/plans.config'
+import type { MealNote } from '../../domain/models'
+import { nutritionView, type NutritionView } from './nutritionView'
 import { dailyStreak, lastSevenDays, type DailyStreak, type WeekDot } from '../../domain/habits'
 import { BLOCK_RUN_EXERCISE } from '../../data/repositories/block'
 import type { ActivePlan } from '../../data/repositories/catalog'
@@ -102,6 +104,7 @@ export interface AppState {
   activePlan?: { plan: Plan; startedOn: IsoDate; next?: PlanDay }
   /** The training block being followed (e.g. a marathon), with this week's runs. */
   activeBlock?: BlockView
+  nutrition: NutritionView
   sessions: Session[]
   goals: Goal[]
   checkIns: CheckIn[]
@@ -117,6 +120,7 @@ export function deriveAppState(
   active: ActivePlan | null = null,
   habitChecks: HabitCheck[] = [],
   activeBlock: ActiveBlock | null = null,
+  mealNotes: MealNote[] = [],
 ): AppState {
   const { windows, exercisesById } = catalog
   const blockCtx = blockContext(activeBlock)
@@ -223,6 +227,7 @@ export function deriveAppState(
     habitStreak: habitViews.flatMap((h) => h.streak.streakOnDate).sort((a, b) => (a.date < b.date ? -1 : 1)),
   })
 
+  const block = blockCtx && blockView(blockCtx, sessions, checkIns, today)
   return {
     windows: windowViews,
     dormantWindows,
@@ -238,7 +243,11 @@ export function deriveAppState(
     balance: evaluateBalance(balancePairs, sessions, exercisesById, today, balanceConfig),
     habits: habitViews,
     activePlan: activePlanView(active, sessions),
-    activeBlock: blockCtx && blockView(blockCtx, sessions, checkIns, today),
+    activeBlock: block,
+    nutrition: nutritionView({
+      sessions, mealNotes, today, exercisesById, bodyMassKg: profile.bodyMassKg,
+      raceDate: block?.active.raceDate, paceSecPerKm: block?.paceSecPerKm,
+    }),
     sessions,
     goals,
     checkIns,

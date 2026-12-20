@@ -8,6 +8,12 @@ export function localToday(): IsoDate {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/** Local time as 'HH:MM', e.g. for a meal note. */
+export function localTime(): string {
+  const d = new Date()
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
 /** Today's date, refreshed when the app comes back to the foreground. */
 export function useToday(): IsoDate {
   const [today, setToday] = useState(localToday)

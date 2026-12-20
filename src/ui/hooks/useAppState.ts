@@ -2,9 +2,11 @@ import { useMemo } from 'react'
 import { getActiveBlock } from '../../data/repositories/block'
 import { getActivePlan, getCatalog, getProfile } from '../../data/repositories/catalog'
 import { listHabitChecks } from '../../data/repositories/habits'
+import { recentMealNotes } from '../../data/repositories/meals'
 import { listCheckIns, listGoals, listSessions } from '../../data/repositories/training'
 import type { IsoDate } from '../../domain/models'
 import { deriveAppState, type AppState } from '../state/derive'
+import { NUTRITION_DAYS } from '../state/nutritionView'
 import { useLiveQuery } from './useLiveQuery'
 
 export function useAppState(today: IsoDate): AppState | undefined {
@@ -17,6 +19,9 @@ export function useAppState(today: IsoDate): AppState | undefined {
   const activePlan = useLiveQuery(() => getActivePlan())
   const habitChecks = useLiveQuery(() => listHabitChecks())
   const activeBlock = useLiveQuery(() => getActiveBlock())
+  // Last 7 days of meal notes. The query re-runs on every change to the notes (e.g. the first note
+  // of a new day), so the window follows `today` when it matters.
+  const mealNotes = useLiveQuery(() => recentMealNotes(today, NUTRITION_DAYS))
   return useMemo(() => {
     if (
       goals === undefined ||
@@ -26,10 +31,11 @@ export function useAppState(today: IsoDate): AppState | undefined {
       profile === undefined ||
       activePlan === undefined ||
       habitChecks === undefined ||
-      activeBlock === undefined
+      activeBlock === undefined ||
+      mealNotes === undefined
     ) {
       return undefined
     }
-    return deriveAppState(goals, sessions, checkIns, today, catalog, profile, activePlan, habitChecks, activeBlock)
-  }, [goals, sessions, checkIns, catalog, profile, activePlan, habitChecks, activeBlock, today])
+    return deriveAppState(goals, sessions, checkIns, today, catalog, profile, activePlan, habitChecks, activeBlock, mealNotes)
+  }, [goals, sessions, checkIns, catalog, profile, activePlan, habitChecks, activeBlock, mealNotes, today])
 }
