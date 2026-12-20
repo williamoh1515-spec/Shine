@@ -64,6 +64,16 @@ const mainExercises: Exercise[] = [
     overrides: { loadIncrementKg: 2.5 },
     regression: 'Split squat with a taller box (shorter range)',
   },
+  {
+    id: 'leg-press',
+    name: 'Leg press',
+    progressionModel: 'strength',
+    region: 'lower',
+    muscles: ['quads', 'glutes'],
+    pairWith: ['nordic-curl', 'romanian-deadlift'],
+    regression: 'Leg press with a shorter range or lighter load',
+    notes: 'Lets you load the legs heavily while choosing the knee range exactly: lower only as deep as stays comfortable, press back without locking the knees.',
+  },
   // Hinge
   { id: 'deadlift', name: 'Deadlift', progressionModel: 'strength', region: 'lower', liftClass: 'hinge', muscles: ['hamstrings', 'glutes', 'lowerBack'], pairWith: ['step-down'], regression: 'Trap-bar deadlift from blocks' },
   { id: 'romanian-deadlift', name: 'Romanian deadlift', progressionModel: 'strength', region: 'lower', muscles: ['hamstrings', 'glutes', 'lowerBack'], pairWith: ['step-down'], regression: 'Kettlebell RDL' },
@@ -99,7 +109,7 @@ export const windows: TrainingWindow[] = [
     bodyParts: [
       { id: 'pull', title: 'Pull', exerciseIds: ['pull-up', 'weighted-pull-up', 'barbell-row', 'ring-row', 'face-pull', 'band-pull-apart', 'scapular-pull-up'] },
       { id: 'push', title: 'Push', exerciseIds: ['bench-press', 'overhead-press', 'db-overhead-press', 'push-up'] },
-      { id: 'legs', title: 'Legs', exerciseIds: ['back-squat', 'box-squat', 'split-squat-box'] },
+      { id: 'legs', title: 'Legs', exerciseIds: ['back-squat', 'box-squat', 'split-squat-box', 'leg-press'] },
       { id: 'hinge', title: 'Hinge', exerciseIds: ['deadlift', 'romanian-deadlift', 'single-leg-rdl', 'trap-bar-deadlift', 'hip-thrust'] },
       {
         id: 'knee',
@@ -107,7 +117,7 @@ export const windows: TrainingWindow[] = [
         exerciseIds: [
           'step-down', 'spanish-squat', 'terminal-knee-extension', 'reverse-nordic', 'nordic-curl',
           'single-leg-hamstring-bridge', 'lateral-band-walk', 'copenhagen-plank', 'single-leg-calf-raise',
-          'tibialis-raise', 'single-leg-balance',
+          'seated-calf-raise', 'tibialis-raise', 'single-leg-balance', 'pogo-hop',
         ],
       },
       { id: 'core', title: 'Core', exerciseIds: ['hanging-knee-raise', 'ab-wheel', 'side-plank', 'cable-crunch', 'back-extension'] },

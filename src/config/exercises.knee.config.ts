@@ -113,6 +113,19 @@ export const kneeExercises: Exercise[] = [
     notes: 'Full range on a step. Do some sets with the knee bent to hit the soleus, which takes a lot of running and landing load.',
   },
   {
+    id: 'seated-calf-raise',
+    name: 'Seated calf raise',
+    progressionModel: 'strength',
+    region: 'lower',
+    muscles: ['calves'],
+    pairWith: ['tibialis-raise'],
+    overrides: { repRange: [12, 15], loadIncrementKg: 2.5 },
+    regression: 'Lighter load, smaller range',
+    // Bent knee shifts the work to the soleus, which carries several times bodyweight per running
+    // stride (musculoskeletal modelling studies); how much training it needs is less certain.
+    notes: 'Knees bent at 90° under the pad, balls of the feet on a block, heels drop below it. Pause 1 s at the top, lower in 2 s. No knee load.',
+  },
+  {
     id: 'tibialis-raise',
     name: 'Tibialis raise',
     progressionModel: 'strength',
@@ -130,6 +143,17 @@ export const kneeExercises: Exercise[] = [
     overrides: { maxHoldSec: 45, workingSets: 2 },
     regression: 'Fingertip on a wall',
     notes: 'Knee soft. Progress: eyes closed, then on a cushion, then reaching with the other foot. Core of injury-prevention warm-ups like FIFA 11+.',
+  },
+  {
+    id: 'pogo-hop',
+    name: 'Pogo hops',
+    progressionModel: 'strength',
+    loadType: 'bodyweight',
+    muscles: ['calves'],
+    pairWith: ['tibialis-raise'],
+    overrides: { repRange: [15, 25], workingSets: 3 },
+    regression: 'Skipping in place, or calf raises with a quick bounce',
+    notes: 'Small quick hops, knees nearly straight, springy ankles, land quietly. Low-impact first step towards running bounce: start only once the knee has had a few calm weeks.',
   },
 ]
 
