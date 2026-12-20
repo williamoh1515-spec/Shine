@@ -48,6 +48,24 @@ export function longestRunSince(
   return best
 }
 
+/** Longest logged run distance (metres) between two dates, inclusive. */
+export function longestRunDistanceSince(
+  sessions: Session[],
+  exerciseId: string,
+  from: IsoDate,
+  to: IsoDate,
+): number | undefined {
+  let best: number | undefined
+  for (const s of sessions) {
+    if (s.date < from || s.date > to) continue
+    for (const l of s.setLogs) {
+      if (l.exerciseId !== exerciseId || l.distanceM === undefined) continue
+      if (best === undefined || l.distanceM > best) best = l.distanceM
+    }
+  }
+  return best
+}
+
 const roundToMinute = (sec: number) => Math.max(60, Math.round(sec / 60) * 60)
 
 export function suggestRunning(input: RunningInput): RunningPrescription {

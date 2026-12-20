@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { marathonBlock } from '../config/blocks.config'
 import { progressionConfig } from '../config/progression.config'
 import { exercisesById } from '../config/windows.config'
+import { planBlock } from './block'
 import { createGoal } from './goals'
 import { buildWeekProgram } from './program'
 import { checkIn, session, sets } from './testUtils'
@@ -60,5 +62,23 @@ describe('buildWeekProgram', () => {
     })
     expect(p.nextMilestone).toBeUndefined()
     expect(p.currentValue).toBe(13)
+  })
+})
+
+describe('running goal of a training block', () => {
+  it("uses the block's week instead of the generic running model", () => {
+    const goal = createGoal(
+      { id: 'g-run', windowId: 'running', exercise: exercisesById['run']!, title: 'Long run 26 km', metric: 'distanceM', baseline: 6000, baselineSource: 'manual', target: 26000, startDate: '2026-12-21', sessionsPerWeek: 3, compoundStep: 0.09 },
+      progressionConfig,
+    )
+    const active = { templateId: marathonBlock.id, startDate: '2026-12-21', raceDate: '2027-05-09', baselineLongRunM: 6000, goalId: goal.id }
+    const program = buildWeekProgram({
+      goal, exercises: exercisesById, windowSessions: [], checkIns: [], today: '2026-12-22', config: progressionConfig,
+      block: { template: marathonBlock, active, weeks: planBlock(marathonBlock, '2026-12-21', 6000) },
+    })
+    expect(program.item.kind).toBe('runningBlock')
+    if (program.item.kind === 'runningBlock') expect(program.item.prescription.longRunM).toBe(6500)
+    const other = buildWeekProgram({ goal: { ...goal, id: 'other' }, exercises: exercisesById, windowSessions: [], checkIns: [], today: '2026-12-22', config: progressionConfig })
+    expect(other.item.kind).toBe('running')
   })
 })

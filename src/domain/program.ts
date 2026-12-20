@@ -1,4 +1,5 @@
 import type { ProgressionConfig } from '../config/progression.config'
+import { blockWeekPrescription, type ActiveBlock, type BlockTemplate, type BlockWeek, type BlockWeekPrescription } from './block'
 import { activeModifier, type ProgressionModifier } from './checkIn'
 import { weekStart } from './dates'
 import { availableLoads } from './loads'
@@ -21,6 +22,7 @@ export type ProgramItem =
   | { kind: 'reps'; prescription: RepsPrescription; weighted?: StrengthPrescription }
   | { kind: 'timed'; prescription: TimedPrescription }
   | { kind: 'running'; prescription: RunningPrescription }
+  | { kind: 'runningBlock'; prescription: BlockWeekPrescription }
   | { kind: 'cycling'; prescription: CyclingPrescription }
   | { kind: 'unsupported' }
 
@@ -42,6 +44,8 @@ export interface ProgramInput {
   today: IsoDate
   config: ProgressionConfig
   profile?: Profile
+  /** The training block being followed; its goal gets the block's week instead of the generic model. */
+  block?: { template: BlockTemplate; active: ActiveBlock; weeks: BlockWeek[] }
 }
 
 function strengthFor(
@@ -144,6 +148,24 @@ export function buildWeekProgram(input: ProgramInput): WeekProgram {
         },
       }
     case 'running':
+      if (input.block !== undefined && input.block.active.goalId === goal.id) {
+        return {
+          ...common,
+          item: {
+            kind: 'runningBlock',
+            prescription: blockWeekPrescription({
+              template: input.block.template,
+              block: input.block.active,
+              weeks: input.block.weeks,
+              sessions: windowSessions,
+              exerciseId: exercise.id,
+              modifier,
+              running: config.running,
+              today,
+            }),
+          },
+        }
+      }
       return {
         ...common,
         item: {
