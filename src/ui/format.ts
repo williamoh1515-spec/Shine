@@ -171,6 +171,15 @@ export const checkpointText: Record<CheckpointStatus['state'], string> = {
   missed: 'Not reached in time',
 }
 
+/** Stopwatch display: 65 400 ms → "01:05", 3 725 000 ms → "1:02:05". */
+export function formatClock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(s / 3600)
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
+  const ss = String(s % 60).padStart(2, '0')
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
+}
+
 /** 375 s/km → "6:15/km". */
 export function formatPace(secPerKm: number): string {
   const s = Math.round(secPerKm)

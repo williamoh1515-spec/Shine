@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import type { Exercise, Technique } from '../../domain/models'
 import type { ItemPrescription, PlanItem } from '../../domain/plans'
 import { ProgressRing } from '../components/ProgressRing'
-import type { Row } from '../components/setRows'
+import { withSeconds, type Row } from '../components/setRows'
+import { StopwatchBar } from '../components/StopwatchBar'
 import { exerciseName, formatKg, kneeRangeText, strengthActionText, techniqueText, tempoText } from '../format'
 import type { GoalView } from '../state/derive'
 
@@ -33,6 +35,9 @@ export function PlanItemCard({ item, exercise, names, prescription, goal, rows, 
   const showLoad = exercise.loadType !== 'bodyweight' && (model === 'strength' || model === 'timed')
   const update = (i: number, patch: Partial<Row>) => onRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   const pairs = (exercise.pairWith ?? []).filter((id) => names[id] && !names[id]?.hidden)
+  // Timed exercises: each stop of the stopwatch fills the next set's seconds.
+  const [timedSet, setTimedSet] = useState(0)
+  const timedTarget = timed && timedSet < rows.length ? timedSet : undefined
 
   return (
     <section className={`card plan-item ${done ? 'done' : ''}`} aria-label={exercise.name}>
@@ -52,6 +57,19 @@ export function PlanItemCard({ item, exercise, names, prescription, goal, rows, 
         </p>
       )}
       {item.note && <p className="small muted">{item.note}</p>}
+
+      {timedTarget !== undefined ? (
+        <StopwatchBar
+          resetOnStop
+          target={`set ${timedTarget + 1}`}
+          onStop={(seconds) => {
+            onRows(withSeconds(rows, timedTarget, seconds))
+            setTimedSet(timedTarget + 1)
+          }}
+        />
+      ) : (
+        <StopwatchBar />
+      )}
 
       <div className="set-grid">
         {rows.map((row, i) => (

@@ -32,6 +32,11 @@ export const emptyRow = (exerciseId: string, s?: RowPrefill): Row => ({
   technique: s?.technique ?? '',
 })
 
+/** Rows with `seconds` written into row `index` (stopwatch result); other rows unchanged. */
+export function withSeconds(rows: Row[], index: number, seconds: number): Row[] {
+  return rows.map((r, i) => (i === index ? { ...r, seconds: String(seconds) } : r))
+}
+
 export function parse(value: string): number | undefined {
   if (value.trim() === '') return undefined
   const n = Number(value.replace(',', '.'))
