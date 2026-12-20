@@ -63,7 +63,8 @@ export const kneeExercises: Exercise[] = [
     name: 'Single-leg RDL (per leg)',
     progressionModel: 'strength',
     region: 'lower',
-    muscles: ['hamstrings', 'glutes'],
+    // The back extensors hold the trunk level against a long lever, as in a two-leg RDL.
+    muscles: ['hamstrings', 'glutes', 'lowerBack'],
     pairWith: ['spanish-squat', 'step-down'],
     overrides: { repRange: [6, 10], loadIncrementKg: 2 },
     regression: 'Kickstand RDL (back toe on the floor)',

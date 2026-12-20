@@ -1,4 +1,5 @@
 import type { Exercise, TrainingWindow } from '../domain/models'
+import { homeExercises } from './exercises.home.config'
 import { kneeExercises, ratioTestExercises } from './exercises.knee.config'
 
 // Which windows exist and which exercises belong to them.
@@ -98,7 +99,7 @@ const mainExercises: Exercise[] = [
   { id: 'run', name: 'Run', progressionModel: 'running' },
 ]
 
-export const exercises: Exercise[] = [...mainExercises, ...kneeExercises, ...ratioTestExercises]
+export const exercises: Exercise[] = [...mainExercises, ...kneeExercises, ...homeExercises, ...ratioTestExercises]
 
 export const windows: TrainingWindow[] = [
   {
@@ -107,17 +108,17 @@ export const windows: TrainingWindow[] = [
     icon: '🏋️',
     enabled: true,
     bodyParts: [
-      { id: 'pull', title: 'Pull', exerciseIds: ['pull-up', 'weighted-pull-up', 'barbell-row', 'ring-row', 'face-pull', 'band-pull-apart', 'scapular-pull-up'] },
-      { id: 'push', title: 'Push', exerciseIds: ['bench-press', 'overhead-press', 'db-overhead-press', 'push-up'] },
-      { id: 'legs', title: 'Legs', exerciseIds: ['back-squat', 'box-squat', 'split-squat-box', 'leg-press'] },
-      { id: 'hinge', title: 'Hinge', exerciseIds: ['deadlift', 'romanian-deadlift', 'single-leg-rdl', 'trap-bar-deadlift', 'hip-thrust'] },
+      { id: 'pull', title: 'Pull', exerciseIds: ['pull-up', 'weighted-pull-up', 'barbell-row', 'db-row', 'ring-row', 'face-pull', 'band-pull-apart', 'scapular-pull-up'] },
+      { id: 'push', title: 'Push', exerciseIds: ['bench-press', 'db-floor-press', 'overhead-press', 'db-overhead-press', 'push-up'] },
+      { id: 'legs', title: 'Legs', exerciseIds: ['back-squat', 'box-squat', 'split-squat-box', 'rear-foot-elevated-split-squat', 'single-leg-box-squat', 'leg-press'] },
+      { id: 'hinge', title: 'Hinge', exerciseIds: ['deadlift', 'romanian-deadlift', 'db-romanian-deadlift', 'single-leg-rdl', 'trap-bar-deadlift', 'hip-thrust'] },
       {
         id: 'knee',
         title: 'Knee & balance',
         exerciseIds: [
           'step-down', 'spanish-squat', 'terminal-knee-extension', 'reverse-nordic', 'nordic-curl',
           'single-leg-hamstring-bridge', 'lateral-band-walk', 'copenhagen-plank', 'single-leg-calf-raise',
-          'seated-calf-raise', 'tibialis-raise', 'single-leg-balance', 'pogo-hop',
+          'seated-calf-raise', 'bent-knee-calf-raise', 'band-leg-extension', 'tibialis-raise', 'single-leg-balance', 'pogo-hop',
         ],
       },
       { id: 'core', title: 'Core', exerciseIds: ['hanging-knee-raise', 'ab-wheel', 'side-plank', 'cable-crunch', 'back-extension'] },
