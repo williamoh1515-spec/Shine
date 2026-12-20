@@ -1,3 +1,4 @@
+import type { BlockAction, CheckpointStatus } from '../domain/block'
 import type { ProgressionModifier } from '../domain/checkIn'
 import type { Exercise, FatigueTag, GoalMetric, IssueType, LoadType, MilestonePlan, ProgressionModel, Technique } from '../domain/models'
 import type { GoalSuggestion } from '../domain/naturalPace'
@@ -150,6 +151,30 @@ export function kneeRangeText([least, most]: [number, number]): string {
 
 export function formatKg(kg: number): string {
   return `${oneDecimal(kg)} kg`
+}
+
+export const blockActionText: Record<BlockAction, string> = {
+  notStarted: 'Starts next Monday. Week 1 will look like this:',
+  build: 'Build week: the long run steps up a little',
+  down: 'Easier week: shorter runs, the long run still steps up',
+  taper: 'Taper: less running so you start the race fresh',
+  race: 'Race week: two short easy runs, then the race',
+  repeat: 'Repeat week: it felt hard, so no step up',
+  regress: 'Pain reported → only short easy runs until a pain-free session',
+  finished: 'Block finished',
+}
+
+export const checkpointText: Record<CheckpointStatus['state'], string> = {
+  upcoming: 'Still to do',
+  waiting: 'Done, now waiting two days to see how the knee reacts',
+  passed: 'Passed: go for the full distance',
+  missed: 'Not reached in time',
+}
+
+/** 375 s/km → "6:15/km". */
+export function formatPace(secPerKm: number): string {
+  const s = Math.round(secPerKm)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}/km`
 }
 
 export function formatKm(m: number): string {

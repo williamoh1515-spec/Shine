@@ -80,8 +80,14 @@ export function ExercisePanel({ state, windowId, exerciseId, today }: Props) {
                       ·{' '}
                     </>
                   )}
-                  Expected: {formatPerWeek(goalView.goal.metric, goalView.pace.prior.perWeek, exercise?.progressionModel)} (
-                  {priorBasisText[goalView.pace.prior.basis]})
+                  {goalView.goal.compoundStep !== undefined ? (
+                    <>Expected: +{Math.round(goalView.goal.compoundStep * 100)}% a week (training block ladder)</>
+                  ) : (
+                    <>
+                      Expected: {formatPerWeek(goalView.goal.metric, goalView.pace.prior.perWeek, exercise?.progressionModel)} (
+                      {priorBasisText[goalView.pace.prior.basis]})
+                    </>
+                  )}
                 </p>
               )}
             </div>

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { getActiveBlock } from '../../data/repositories/block'
 import { getActivePlan, getCatalog, getProfile } from '../../data/repositories/catalog'
 import { listHabitChecks } from '../../data/repositories/habits'
 import { listCheckIns, listGoals, listSessions } from '../../data/repositories/training'
@@ -15,6 +16,7 @@ export function useAppState(today: IsoDate): AppState | undefined {
   // null = no active plan (undefined means still loading).
   const activePlan = useLiveQuery(() => getActivePlan())
   const habitChecks = useLiveQuery(() => listHabitChecks())
+  const activeBlock = useLiveQuery(() => getActiveBlock())
   return useMemo(() => {
     if (
       goals === undefined ||
@@ -23,10 +25,11 @@ export function useAppState(today: IsoDate): AppState | undefined {
       catalog === undefined ||
       profile === undefined ||
       activePlan === undefined ||
-      habitChecks === undefined
+      habitChecks === undefined ||
+      activeBlock === undefined
     ) {
       return undefined
     }
-    return deriveAppState(goals, sessions, checkIns, today, catalog, profile, activePlan, habitChecks)
-  }, [goals, sessions, checkIns, catalog, profile, activePlan, habitChecks, today])
+    return deriveAppState(goals, sessions, checkIns, today, catalog, profile, activePlan, habitChecks, activeBlock)
+  }, [goals, sessions, checkIns, catalog, profile, activePlan, habitChecks, activeBlock, today])
 }

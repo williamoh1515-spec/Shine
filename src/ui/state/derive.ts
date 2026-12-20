@@ -2,10 +2,24 @@ import { achievements } from '../../config/achievements.config'
 import { gamificationConfig, progressionConfig } from '../../config/progression.config'
 import { balanceConfig, balancePairs } from '../../config/balance.config'
 import { habits as habitList } from '../../config/habits.config'
+import { blockTemplatesById } from '../../config/blocks.config'
 import { plansById } from '../../config/plans.config'
 import { dailyStreak, lastSevenDays, type DailyStreak, type WeekDot } from '../../domain/habits'
+import { BLOCK_RUN_EXERCISE } from '../../data/repositories/block'
 import type { ActivePlan } from '../../data/repositories/catalog'
 import { nextDay, type Plan, type PlanDay } from '../../domain/plans'
+import {
+  blockWeekPrescription,
+  checkpointStatus,
+  planBlock,
+  recentPaceSecPerKm,
+  type ActiveBlock,
+  type BlockTemplate,
+  type BlockWeek,
+  type BlockWeekPrescription,
+  type CheckpointStatus,
+} from '../../domain/block'
+import { activeModifier } from '../../domain/checkIn'
 import { evaluateBalance, type BalanceResult } from '../../domain/balance'
 import type { Catalog } from '../../domain/catalog'
 import {
@@ -86,6 +100,8 @@ export interface AppState {
   habits: HabitView[]
   /** The plan being followed and its next day. */
   activePlan?: { plan: Plan; startedOn: IsoDate; next?: PlanDay }
+  /** The training block being followed (e.g. a marathon), with this week's runs. */
+  activeBlock?: BlockView
   sessions: Session[]
   goals: Goal[]
   checkIns: CheckIn[]
@@ -100,8 +116,10 @@ export function deriveAppState(
   profile: Profile,
   active: ActivePlan | null = null,
   habitChecks: HabitCheck[] = [],
+  activeBlock: ActiveBlock | null = null,
 ): AppState {
   const { windows, exercisesById } = catalog
+  const blockCtx = blockContext(activeBlock)
   const goalViewsFor = (windowId: WindowId): GoalView[] => {
     const windowSessions = sessions.filter((s) => s.windowId === windowId)
     return goals
@@ -120,7 +138,7 @@ export function deriveAppState(
           history,
           milestones: milestoneStatuses(goal, history),
           program: buildWeekProgram({
-            goal, exercises: exercisesById, windowSessions, checkIns, today, config: progressionConfig, profile,
+            goal, exercises: exercisesById, windowSessions, checkIns, today, config: progressionConfig, profile, block: blockCtx,
           }),
           suggestion:
             exercise === undefined
@@ -135,8 +153,9 @@ export function deriveAppState(
                   planningPerWeek:
                     observed === undefined ? undefined : personalPace(prior.perWeek, observed, progressionConfig.personalPace),
                 },
+          // A block goal's target is the block's peak: "raise your goal" would fight the plan.
           raise:
-            exercise === undefined || prior === undefined
+            exercise === undefined || prior === undefined || goal.compoundStep !== undefined
               ? undefined
               : fastProgressSuggestion(
                   goal,
@@ -219,6 +238,7 @@ export function deriveAppState(
     balance: evaluateBalance(balancePairs, sessions, exercisesById, today, balanceConfig),
     habits: habitViews,
     activePlan: activePlanView(active, sessions),
+    activeBlock: blockCtx && blockView(blockCtx, sessions, checkIns, today),
     sessions,
     goals,
     checkIns,
@@ -229,4 +249,35 @@ function activePlanView(active: ActivePlan | null, sessions: Session[]): AppStat
   const plan = active ? plansById[active.planId] : undefined
   if (!active || !plan) return undefined
   return { plan, startedOn: active.startedOn, next: nextDay(plan, sessions) }
+}
+
+export interface BlockView {
+  active: ActiveBlock
+  template: BlockTemplate
+  weeks: BlockWeek[]
+  week: BlockWeekPrescription
+  checkpoint: CheckpointStatus
+  /** Pace of the latest run with distance and time, to turn kilometres into minutes. */
+  paceSecPerKm?: number
+}
+
+type BlockContext = { template: BlockTemplate; active: ActiveBlock; weeks: BlockWeek[] }
+
+function blockContext(active: ActiveBlock | null): BlockContext | undefined {
+  const template = active ? blockTemplatesById[active.templateId] : undefined
+  if (active === null || template === undefined) return undefined
+  return { template, active, weeks: planBlock(template, active.startDate, active.baselineLongRunM) }
+}
+
+function blockView(ctx: BlockContext, sessions: Session[], checkIns: CheckIn[], today: IsoDate): BlockView {
+  const runs = sessions.filter((s) => s.windowId === 'running')
+  const modifier = activeModifier('running', ctx.active.goalId, runs, checkIns)
+  return {
+    ...ctx,
+    week: blockWeekPrescription({
+      template: ctx.template, block: ctx.active, weeks: ctx.weeks, sessions: runs, exerciseId: BLOCK_RUN_EXERCISE, modifier, running: progressionConfig.running, today,
+    }),
+    checkpoint: checkpointStatus(ctx.template, ctx.active, runs, sessions, BLOCK_RUN_EXERCISE, today),
+    paceSecPerKm: recentPaceSecPerKm(runs, BLOCK_RUN_EXERCISE),
+  }
 }

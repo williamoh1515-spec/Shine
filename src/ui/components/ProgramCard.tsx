@@ -5,6 +5,7 @@ import type { RepsPrescription } from '../../domain/progression/endurance-reps'
 import type { RunningPrescription } from '../../domain/progression/running'
 import type { StrengthPrescription } from '../../domain/progression/strength'
 import type { TimedPrescription } from '../../domain/progression/timed'
+import { BlockWeekView } from './BlockWeekView'
 import {
   activeAdjustments,
   exerciseName,
@@ -211,6 +212,7 @@ export function ProgramCard({ program, metric, names }: Props) {
       {item.kind === 'reps' && <RepsBlock p={item.prescription} weighted={item.weighted} names={names} />}
       {item.kind === 'timed' && <TimedBlock p={item.prescription} names={names} />}
       {item.kind === 'running' && <RunningBlock p={item.prescription} />}
+      {item.kind === 'runningBlock' && <BlockWeekView p={item.prescription} />}
       {item.kind === 'cycling' && <CyclingBlock p={item.prescription} />}
       {item.kind === 'unsupported' && <p className="muted">No program model for this exercise yet.</p>}
     </section>

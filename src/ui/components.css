@@ -269,3 +269,12 @@
 .data-table th, .data-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--grid); }
 
 details summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+
+/* Training block: one row per week, bar = planned km, inner bar = long run. */
+.block-weeks { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.block-weeks li { display: grid; grid-template-columns: 2.2ch minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; align-items: center; }
+.block-weeks li.now { font-weight: 600; }
+.block-weeks li.now .bar { outline: 2px solid var(--accent); outline-offset: 1px; }
+.block-weeks .bar { height: 10px; }
+.block-weeks .bar > span { background: color-mix(in srgb, var(--series-1) 35%, transparent); }
+.block-weeks .bar > span > span { display: block; height: 100%; background: var(--series-1); border-radius: 999px; }

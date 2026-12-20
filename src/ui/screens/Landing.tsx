@@ -6,6 +6,7 @@ import { estimateMinutes } from '../../domain/plans'
 import { HabitCard } from '../components/HabitCard'
 import { ProgressRing } from '../components/ProgressRing'
 import { WindowEditor } from '../components/WindowEditor'
+import { formatDate, formatKm } from '../format'
 import type { AppState } from '../state/derive'
 
 interface Props {
@@ -99,6 +100,21 @@ export function Landing({ state, today, navigate }: Props) {
             </button>
           )
         })}
+        <button className="card tile" onClick={() => navigate('#/marathon')}>
+          <span className="window-icon" aria-hidden="true">
+            🏁
+          </span>
+          <strong>Marathon</strong>
+          <span className="small muted">
+            {state.activeBlock
+              ? state.activeBlock.week.action === 'notStarted'
+                ? `Starts ${formatDate(state.activeBlock.active.startDate)}`
+                : state.activeBlock.week.action === 'finished'
+                  ? 'Block finished'
+                  : `Week ${state.activeBlock.week.week} · long run ${formatKm(state.activeBlock.week.longRunM)}`
+              : 'Start a race block'}
+          </span>
+        </button>
         <button className="card tile" onClick={() => navigate('#/plans')}>
           <span className="window-icon" aria-hidden="true">
             📋
