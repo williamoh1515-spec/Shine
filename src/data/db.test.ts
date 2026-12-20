@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ProfileLinkV1 } from '../domain/profileLink'
-import { ShineDb, V1_SCHEMA, V2_SCHEMA } from './db'
+import { ShineDb, V1_SCHEMA, V2_SCHEMA, V3_SCHEMA } from './db'
 import { listHabitChecks, toggleHabitCheck } from './repositories/habits'
 import { buildDemoData, clearDemo, loadDemo } from './demo'
 import { exportAll, importAll, parseBackup } from './repositories/backup'
@@ -39,20 +39,21 @@ afterEach(async () => {
 })
 
 describe('database', () => {
-  it('opens the v3 schema with all tables', () => {
-    expect(database.verno).toBe(3)
+  it('opens the v4 schema with all tables', () => {
+    expect(database.verno).toBe(4)
     expect(database.tables.map((t) => t.name).sort()).toEqual([
       'catalogExercises',
       'catalogWindows',
       'checkIns',
       'goals',
       'habitChecks',
+      'mealNotes',
       'meta',
       'sessions',
     ])
   })
 
-  it('upgrades a v2 database to v3 without losing data', async () => {
+  it('upgrades a v2 database to the current version without losing data', async () => {
     const name = `test-upgrade-v2-${++n}`
     const v2 = new Dexie(name)
     v2.version(1).stores(V1_SCHEMA)
@@ -64,10 +65,30 @@ describe('database', () => {
 
     const upgraded = new ShineDb(name)
     await upgraded.open()
-    expect(upgraded.verno).toBe(3)
+    expect(upgraded.verno).toBe(4)
     expect(await upgraded.catalogExercises.get('custom-x')).toBeDefined()
     expect(await upgraded.sessions.get('s1')).toBeDefined()
     expect(await upgraded.habitChecks.count()).toBe(0)
+    await upgraded.delete()
+  })
+
+  it('upgrades a v3 database to v4 without losing data', async () => {
+    const name = `test-upgrade-v3-${++n}`
+    const v3 = new Dexie(name)
+    v3.version(1).stores(V1_SCHEMA)
+    v3.version(2).stores(V2_SCHEMA)
+    v3.version(3).stores(V3_SCHEMA)
+    await v3.open()
+    await v3.table('habitChecks').put({ id: 'morning:2026-12-20', habitId: 'morning', date: '2026-12-20' })
+    await v3.table('sessions').add({ id: 's1', date: '2026-12-20', windowId: 'running', kind: 'training', setLogs: [] })
+    v3.close()
+
+    const upgraded = new ShineDb(name)
+    await upgraded.open()
+    expect(upgraded.verno).toBe(4)
+    expect(await upgraded.habitChecks.get('morning:2026-12-20')).toBeDefined()
+    expect(await upgraded.sessions.get('s1')).toBeDefined()
+    expect(await upgraded.mealNotes.count()).toBe(0)
     await upgraded.delete()
   })
 
@@ -103,7 +124,7 @@ describe('database', () => {
 
     const upgraded = new ShineDb(name)
     await upgraded.open()
-    expect(upgraded.verno).toBe(3)
+    expect(upgraded.verno).toBe(4)
     expect(await upgraded.sessions.get('s1')).toMatchObject({ setLogs: [{ reps: 10 }] })
     expect(await upgraded.meta.get('seeded')).toBeDefined()
     expect(await upgraded.catalogExercises.count()).toBe(0)

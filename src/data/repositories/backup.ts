@@ -1,9 +1,9 @@
-import type { CheckIn, Exercise, Goal, HabitCheck, Session, TrainingWindow } from '../../domain/models'
+import type { CheckIn, Exercise, Goal, HabitCheck, MealNote, Session, TrainingWindow } from '../../domain/models'
 import { db, type MetaEntry, type ShineDb } from '../db'
 
 export const BACKUP_FORMAT = 'shine-backup'
-/** v2 adds the user-editable catalog, v3 the daily habit ticks. Older backups still import. */
-export const BACKUP_VERSION = 3
+/** v2 adds the user-editable catalog, v3 the daily habit ticks, v4 meal notes. Older backups still import. */
+export const BACKUP_VERSION = 4
 
 export interface Backup {
   format: typeof BACKUP_FORMAT
@@ -16,6 +16,7 @@ export interface Backup {
   catalogExercises: Exercise[]
   catalogWindows: TrainingWindow[]
   habitChecks: HabitCheck[]
+  mealNotes: MealNote[]
 }
 
 export async function exportAll(exportedAt: string, database: ShineDb = db): Promise<Backup> {
@@ -30,6 +31,7 @@ export async function exportAll(exportedAt: string, database: ShineDb = db): Pro
     catalogExercises: await database.catalogExercises.toArray(),
     catalogWindows: await database.catalogWindows.toArray(),
     habitChecks: await database.habitChecks.toArray(),
+    mealNotes: await database.mealNotes.toArray(),
   }
 }
 
@@ -47,7 +49,7 @@ export function parseBackup(json: unknown): Backup {
   if (typeof json.version !== 'number' || json.version > BACKUP_VERSION) {
     throw new Error('Backup was made by a newer version of the app')
   }
-  const { goals, sessions, checkIns, meta, catalogExercises, catalogWindows, habitChecks } = json
+  const { goals, sessions, checkIns, meta, catalogExercises, catalogWindows, habitChecks, mealNotes } = json
   if (!arrayOfRecordsWithId(goals) || !arrayOfRecordsWithId(sessions) || !arrayOfRecordsWithId(checkIns)) {
     throw new Error('Backup is missing goals, sessions or check-ins')
   }
@@ -65,6 +67,7 @@ export function parseBackup(json: unknown): Backup {
     catalogExercises: arrayOfRecordsWithId(catalogExercises) ? (catalogExercises as Exercise[]) : [],
     catalogWindows: arrayOfRecordsWithId(catalogWindows) ? (catalogWindows as TrainingWindow[]) : [],
     habitChecks: arrayOfRecordsWithId(habitChecks) ? (habitChecks as HabitCheck[]) : [],
+    mealNotes: arrayOfRecordsWithId(mealNotes) ? (mealNotes as MealNote[]) : [],
   }
 }
 
@@ -78,6 +81,7 @@ export async function importAll(backup: Backup, database: ShineDb = db): Promise
     database.catalogExercises,
     database.catalogWindows,
     database.habitChecks,
+    database.mealNotes,
   ]
   await database.transaction('rw', tables, async () => {
     await Promise.all(tables.map((t) => t.clear()))
@@ -88,5 +92,6 @@ export async function importAll(backup: Backup, database: ShineDb = db): Promise
     await database.catalogExercises.bulkPut(backup.catalogExercises)
     await database.catalogWindows.bulkPut(backup.catalogWindows)
     await database.habitChecks.bulkPut(backup.habitChecks)
+    await database.mealNotes.bulkPut(backup.mealNotes)
   })
 }
