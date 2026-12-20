@@ -1,14 +1,6 @@
 import type { GamificationConfig } from '../config/progression.config'
 import { addDays, monthKey, weekStart } from './dates'
-import type {
-  Achievement,
-  AchievementRule,
-  CheckIn,
-  IsoDate,
-  Session,
-  UnlockedAchievement,
-  WindowId,
-} from './models'
+import type { CheckIn, IsoDate, Session, WindowId } from './models'
 import { estimateOneRepMax } from './oneRepMax'
 
 const byDate = <T extends { date: IsoDate }>(a: T, b: T) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
@@ -184,56 +176,4 @@ export function personalRecords(sessions: Session[]): PersonalRecord[] {
     }
   }
   return prs
-}
-
-export interface AchievementFacts {
-  sessionDates: IsoDate[]
-  prDates: IsoDate[]
-  milestoneHitDates: IsoDate[]
-  rirLoggedDates: IsoDate[]
-  testDates: IsoDate[]
-  deloadDates: IsoDate[]
-  checkInDates: IsoDate[]
-  streakWeeks: StreakWeek[]
-  /** Daily-habit streak length after each ticked day (oldest first). */
-  habitStreak?: { date: IsoDate; streak: number }[]
-}
-
-function nthDate(dates: IsoDate[], n: number): IsoDate | undefined {
-  return [...dates].sort()[n - 1]
-}
-
-function unlockDate(rule: AchievementRule, f: AchievementFacts): IsoDate | undefined {
-  switch (rule.type) {
-    case 'sessionCount':
-      return nthDate(f.sessionDates, rule.count)
-    case 'personalRecord':
-      return nthDate(f.prDates, rule.count)
-    case 'milestonesHit':
-      return nthDate(f.milestoneHitDates, rule.count)
-    case 'rirLoggedSessions':
-      return nthDate(f.rirLoggedDates, rule.count)
-    case 'testSessions':
-      return nthDate(f.testDates, rule.count)
-    case 'deloadSessions':
-      return nthDate(f.deloadDates, rule.count)
-    case 'checkIns':
-      return nthDate(f.checkInDates, rule.count)
-    case 'weeklyStreak': {
-      const week = f.streakWeeks.find((w) => w.streak >= rule.weeks)
-      return week === undefined ? undefined : addDays(week.weekOf, 6)
-    }
-    case 'habitStreak':
-      return (f.habitStreak ?? []).find((p) => p.streak >= rule.days)?.date
-  }
-}
-
-export function evaluateAchievements(
-  definitions: Achievement[],
-  facts: AchievementFacts,
-): UnlockedAchievement[] {
-  return definitions.flatMap((achievement) => {
-    const unlockedOn = unlockDate(achievement.rule, facts)
-    return unlockedOn === undefined ? [] : [{ achievement, unlockedOn }]
-  })
 }

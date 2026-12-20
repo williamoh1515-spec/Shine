@@ -163,6 +163,7 @@ export interface Session {
   planDayId?: string
   /** Where a plan day was done; absent = gym. */
   place?: 'home'
+  /** Legacy demo data (feature removed): deleted on app start by removeDemoData. */
   demo?: boolean
 }
 
@@ -207,6 +208,7 @@ export interface Goal {
   dismissedRaiseAt?: IsoDate
   /** Newest last. The last plan is the active one; older ones are history. */
   plans: MilestonePlan[]
+  /** Legacy demo data (feature removed): deleted on app start by removeDemoData. */
   demo?: boolean
 }
 
@@ -243,29 +245,7 @@ export interface CheckIn {
   goalId?: string
   issue: IssueType
   note: string
+  /** Legacy demo data (feature removed): deleted on app start by removeDemoData. */
   demo?: boolean
 }
 
-export type AchievementRule =
-  | { type: 'sessionCount'; count: number }
-  | { type: 'personalRecord'; count: number }
-  | { type: 'milestonesHit'; count: number }
-  | { type: 'weeklyStreak'; weeks: number }
-  | { type: 'habitStreak'; days: number }
-  | { type: 'rirLoggedSessions'; count: number }
-  | { type: 'testSessions'; count: number }
-  | { type: 'deloadSessions'; count: number }
-  | { type: 'checkIns'; count: number }
-
-export interface Achievement {
-  id: string
-  title: string
-  description: string
-  icon: string
-  rule: AchievementRule
-}
-
-export interface UnlockedAchievement {
-  achievement: Achievement
-  unlockedOn: IsoDate
-}

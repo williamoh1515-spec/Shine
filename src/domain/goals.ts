@@ -130,7 +130,6 @@ export interface NewGoalInput {
   bodyMassKg?: number
   /** Milestone dates compound by this share per week (see Goal.compoundStep). */
   compoundStep?: number
-  demo?: boolean
 }
 
 export function createGoal(input: NewGoalInput, config: ProgressionConfig): Goal {
@@ -153,7 +152,6 @@ export function createGoal(input: NewGoalInput, config: ProgressionConfig): Goal
     target: input.target,
     startDate: input.startDate,
     sessionsPerWeek: input.sessionsPerWeek,
-    demo: input.demo,
     plans: [
       initialPlan({
         baseline: input.baseline,

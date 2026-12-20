@@ -15,8 +15,8 @@ describe('parseRoute', () => {
     expect(parseRoute('#/join')).toEqual({ name: 'join', payload: '' })
   })
 
-  it('parses achievements and plans', () => {
-    expect(parseRoute('#/achievements')).toEqual({ name: 'achievements' })
+  it('parses the marathon and plans; the old achievements page goes home', () => {
+    expect(parseRoute('#/achievements')).toEqual({ name: 'landing' })
     expect(parseRoute('#/marathon')).toEqual({ name: 'marathon' })
     expect(parseRoute('#/plans')).toEqual({ name: 'plans', planId: undefined, dayId: undefined })
     expect(parseRoute('#/plans/legs-push-pull')).toEqual({ name: 'plans', planId: 'legs-push-pull', dayId: undefined })

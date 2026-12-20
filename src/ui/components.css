@@ -167,26 +167,6 @@
 
 .sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 
-/* Achievements */
-.achievements {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-}
-.achievements li {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 8px;
-  border-radius: 10px;
-  background: var(--surface-2);
-}
-.achievements li.locked { opacity: 0.55; }
-.achievements .icon { font-size: 1.6rem; }
-
 /* Celebrations */
 .moment {
   position: fixed;
@@ -208,30 +188,6 @@
 .moment-stat { font-size: 3rem; font-weight: 800; }
 @keyframes pop { from { opacity: 0; transform: scale(0.96); } }
 @keyframes bounce { 0% { transform: scale(0.3); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
-
-.toasts {
-  position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  z-index: 40;
-  display: grid;
-  gap: 8px;
-  justify-items: center;
-  pointer-events: none;
-}
-.toast {
-  pointer-events: auto;
-  max-width: 480px;
-  width: 100%;
-  background: var(--text);
-  color: var(--page);
-  border: none;
-  font-weight: 600;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  animation: toast-in 250ms ease-out;
-}
-@keyframes toast-in { from { transform: translateY(16px); opacity: 0; } }
 
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
 .confetti span {

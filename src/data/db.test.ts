@@ -4,12 +4,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ProfileLinkV1 } from '../domain/profileLink'
 import { ShineDb, V1_SCHEMA, V2_SCHEMA, V3_SCHEMA } from './db'
 import { listHabitChecks, toggleHabitCheck } from './repositories/habits'
-import { buildDemoData, clearDemo, loadDemo } from './demo'
 import { exportAll, importAll, parseBackup } from './repositories/backup'
 import { addExerciseToWindow, getCatalog, getProfile, saveExercise } from './repositories/catalog'
 import { applyProfileLink, buildLinkFromDevice } from './repositories/profile'
 import { addCheckIn, addSession, listGoals, listSessions, replaceGoal } from './repositories/training'
-import { ensureSeeded as seed } from './seed'
+import { ensureSeeded as seed, removeDemoData } from './seed'
 import type { GoalSeed } from '../config/profile.seed'
 
 // Tests use their own fixture so they pass whether or not profile.local.ts exists.
@@ -147,13 +146,18 @@ describe('database', () => {
     expect(await getProfile(database)).toEqual({})
   })
 
-  it('loads and clears demo data without touching real data', async () => {
+  it('removes leftover demo data on start without touching real data', async () => {
     await ensureSeeded('2026-10-10', database)
-    await loadDemo('2026-10-10', database)
-    expect((await listGoals(database)).length).toBe(3)
-    await clearDemo(database)
+    const [real] = await listGoals(database)
+    await database.goals.put({ ...real!, id: 'demo-goal', title: 'Demo goal', demo: true })
+    await database.sessions.bulkPut([
+      { id: 'demo-s', date: '2026-10-09', windowId: 'strength', kind: 'training', setLogs: [], demo: true },
+      { id: 'real-s', date: '2026-10-09', windowId: 'strength', kind: 'training', setLogs: [] },
+    ])
+    await ensureSeeded('2026-10-11', database)
     expect((await listGoals(database)).map((g) => g.title)).toEqual(['25 unbroken pull-ups'])
-    expect(await listSessions(database)).toHaveLength(0)
+    expect((await listSessions(database)).map((s) => s.id)).toEqual(['real-s'])
+    await removeDemoData(database) // nothing left to remove: no error
   })
 
   it('re-plans milestones when a session puts progress far ahead', async () => {
@@ -180,12 +184,16 @@ describe('database', () => {
 
   it('round-trips an export through import', async () => {
     await ensureSeeded('2026-10-10', database)
-    await loadDemo('2026-10-10', database)
+    await addSession(
+      { date: '2026-10-11', windowId: 'strength', kind: 'training', setLogs: [{ exerciseId: 'pull-up', reps: 11 }] },
+      '2026-10-11',
+      database,
+    )
     const backup = parseBackup(JSON.parse(JSON.stringify(await exportAll('2026-10-10T12:00:00Z', database))))
     const other = new ShineDb(`test-${++n}`)
     await importAll(backup, other)
-    expect(await other.sessions.count()).toBe(buildDemoData('2026-10-10').sessions.length)
-    expect(await other.goals.count()).toBe(3)
+    expect(await other.sessions.count()).toBe(1)
+    expect(await other.goals.count()).toBe(1)
     await other.delete()
   })
 

@@ -9,15 +9,8 @@ interface MilestoneMoment {
   final: boolean
 }
 
-interface Toast {
-  key: string
-  icon: string
-  text: string
-}
-
-/** More new items than this at once means an import/demo load, not a real moment. */
+/** More new items than this at once means an import, not a real moment. */
 const BULK_THRESHOLD = 3
-const TOAST_MS = 4000
 
 function milestoneKeys(state: AppState): Map<string, MilestoneMoment> {
   const out = new Map<string, MilestoneMoment>()
@@ -38,44 +31,25 @@ function milestoneKeys(state: AppState): Map<string, MilestoneMoment> {
   return out
 }
 
-/** Watches state changes: milestone → full-screen moment, achievement → toast, PR → confetti. */
+/** Watches state changes: milestone → full-screen moment, PR → confetti. */
 export function Celebrations({ state }: { state: AppState }) {
-  const prev = useRef<{ milestones: Set<string>; achievements: Set<string>; prs: number } | null>(null)
+  const prev = useRef<{ milestones: Set<string>; prs: number } | null>(null)
   const [moment, setMoment] = useState<MilestoneMoment>()
-  const [toasts, setToasts] = useState<Toast[]>([])
   const [confetti, setConfetti] = useState(0)
 
   useEffect(() => {
     const milestones = milestoneKeys(state)
-    const achievementIds = new Set(state.unlocked.map((u) => u.achievement.id))
     const before = prev.current
-    prev.current = { milestones: new Set(milestones.keys()), achievements: achievementIds, prs: state.prs.length }
+    prev.current = { milestones: new Set(milestones.keys()), prs: state.prs.length }
     if (before === null) return
 
     const newMilestones = [...milestones.values()].filter((m) => !before.milestones.has(m.key))
-    const newAchievements = state.unlocked.filter((u) => !before.achievements.has(u.achievement.id))
     const newPrs = state.prs.length - before.prs
-    if (newMilestones.length + newAchievements.length + Math.max(0, newPrs) > BULK_THRESHOLD) return
+    if (newMilestones.length + Math.max(0, newPrs) > BULK_THRESHOLD) return
 
     if (newMilestones[0]) setMoment(newMilestones[0])
-    if (newAchievements.length > 0) {
-      setToasts((t) => [
-        ...t,
-        ...newAchievements.map((u) => ({
-          key: `${u.achievement.id}-${Date.now()}`,
-          icon: u.achievement.icon,
-          text: `Achievement unlocked: ${u.achievement.title}`,
-        })),
-      ])
-    }
     if (newPrs > 0) setConfetti((c) => c + 1)
   }, [state])
-
-  useEffect(() => {
-    if (toasts.length === 0) return
-    const id = setTimeout(() => setToasts((t) => t.slice(1)), TOAST_MS)
-    return () => clearTimeout(id)
-  }, [toasts])
 
   useEffect(() => {
     if (!moment) return
@@ -97,13 +71,6 @@ export function Celebrations({ state }: { state: AppState }) {
           <span className="small muted">Tap to continue</span>
         </button>
       )}
-      <div className="toasts" role="status" aria-live="polite">
-        {toasts.slice(0, 2).map((t) => (
-          <button key={t.key} className="toast" onClick={() => setToasts((all) => all.filter((x) => x.key !== t.key))}>
-            <span aria-hidden="true">{t.icon}</span> {t.text}
-          </button>
-        ))}
-      </div>
       {confetti > 0 && <Confetti key={confetti} />}
     </>
   )

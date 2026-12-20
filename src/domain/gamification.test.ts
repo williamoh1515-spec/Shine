@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { gamificationConfig as config } from '../config/progression.config'
 import {
   computeXp,
-  evaluateAchievements,
   levelFromXp,
   personalRecords,
   rirFullyLogged,
   weeklyStreak,
-  type AchievementFacts,
 } from './gamification'
 import { checkIn, session, sets } from './testUtils'
 
@@ -64,24 +62,6 @@ describe('habit ticks', () => {
   it('stay inside the daily XP cap together with training', () => {
     const xp = computeXp([session('2026-10-05', sets('x', 60, [5], 2), { kind: 'test' })], [checkIn('2026-10-05', 'tooEasy')], planned, config, ['2026-10-05'])
     expect(xp.total).toBeLessThanOrEqual(config.xp.dailyCap)
-  })
-})
-
-describe('habit achievements', () => {
-  const facts = (streaks: number[]): AchievementFacts => ({
-    sessionDates: [], prDates: [], milestoneHitDates: [], rirLoggedDates: [], testDates: [], deloadDates: [], checkInDates: [],
-    streakWeeks: [],
-    habitStreak: streaks.map((streak, i) => ({ date: `2026-10-${String(1 + i).padStart(2, '0')}`, streak })),
-  })
-  const seven = { id: 'h7', title: '', description: '', icon: '', rule: { type: 'habitStreak' as const, days: 7 } }
-
-  it('unlocks on the day the streak first reaches the target', () => {
-    expect(evaluateAchievements([seven], facts([1, 2, 3, 4, 5, 6, 7, 8]))[0]?.unlockedOn).toBe('2026-10-07')
-  })
-
-  it('stays locked below the target or without habit data', () => {
-    expect(evaluateAchievements([seven], facts([1, 2, 3]))).toEqual([])
-    expect(evaluateAchievements([seven], { ...facts([]), habitStreak: undefined })).toEqual([])
   })
 })
 
@@ -159,32 +139,3 @@ describe('personalRecords', () => {
   })
 })
 
-describe('evaluateAchievements', () => {
-  const facts: AchievementFacts = {
-    sessionDates: ['2026-10-03', '2026-10-01'],
-    prDates: [],
-    milestoneHitDates: ['2026-10-05'],
-    rirLoggedDates: [],
-    testDates: [],
-    deloadDates: [],
-    checkInDates: [],
-    streakWeeks: [{ weekOf: '2026-09-28', sessions: 2, outcome: 'hit', streak: 1 }],
-  }
-
-  it('unlocks on the date the rule was first satisfied', () => {
-    const unlocked = evaluateAchievements(
-      [
-        { id: 'a', title: '', description: '', icon: '', rule: { type: 'sessionCount', count: 2 } },
-        { id: 'b', title: '', description: '', icon: '', rule: { type: 'personalRecord', count: 1 } },
-        { id: 'c', title: '', description: '', icon: '', rule: { type: 'milestonesHit', count: 1 } },
-        { id: 'd', title: '', description: '', icon: '', rule: { type: 'weeklyStreak', weeks: 1 } },
-      ],
-      facts,
-    )
-    expect(unlocked.map((u) => [u.achievement.id, u.unlockedOn])).toEqual([
-      ['a', '2026-10-03'],
-      ['c', '2026-10-05'],
-      ['d', '2026-10-04'],
-    ])
-  })
-})

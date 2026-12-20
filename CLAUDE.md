@@ -5,11 +5,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Personal Gamified Training App
 
 ## Status
-v0.2 (Stage 1 of the "customizable app + profile links" plan). Windows/exercises are editable in the app (catalog in Dexie v2, merged over built-ins), equipment-aware progression (kettlebells, added load, pair loads) with a difficulty ladder (sets → tempo → pause → range → next load), timed holds/carries, easy-run model (single-run cap vs. longest of last 30 days), goal metrics `workingLoadKg` and `maxDurationSec`, and profile links (`#/join?p=…`) that set up another person's app. Demo data (`src/data/demo.ts`, flagged `demo: true`) can be loaded/cleared. Deployed via GitHub Pages (`.github/workflows/deploy.yml`).
+v0.2 (Stage 1 of the "customizable app + profile links" plan). Windows/exercises are editable in the app (catalog in Dexie v2, merged over built-ins), equipment-aware progression (kettlebells, added load, pair loads) with a difficulty ladder (sets → tempo → pause → range → next load), timed holds/carries, easy-run model (single-run cap vs. longest of last 30 days), goal metrics `workingLoadKg` and `maxDurationSec`, and profile links (`#/join?p=…`) that set up another person's app. Demo data and achievements were removed (2026-12): leftover records flagged `demo: true` are deleted on start (`removeDemoData` in `data/seed.ts`). Deployed via GitHub Pages (`.github/workflows/deploy.yml`).
 Goals adapt: expected pace per lift comes from research priors (`naturalProgress.liftKgPerYear`: Latella et al. 2022 for squat/deadlift/bench; overhead press extrapolated; level multipliers heuristic). Once ≥4 sessions over ≥3 weeks exist, the logged trend is blended in (`personalPace`). Faster than 1.5× expected → a one-tap "Raise goal" suggestion (never automatic; "Not now" until the next session). Goals can be changed any time ("Change goal" → new `manual` milestone plan; old plans kept; earned milestones still count). When a goal is reached, a next goal ~12 weeks ahead is suggested; accepting marks the old goal `completedOn`.
-Daily habits (`habits.config.ts`, currently the morning routine) are ticked on the home page; ticks live in the `habitChecks` table (Dexie v3, id `habitId:date`) and are included in backups. The daily streak (`domain/habits.ts`) forgives one missed day per Mon–Sun week (`habit.freePassesPerWeek`); a tick earns a small XP amount; streak achievements at 7 and 30 days.
-Home = tiles (windows, Plans, Achievements). Plans (`#/plans`) are followed with one tap (`meta.activePlan`); a plan day is logged as one session tagged `planId`/`planDayId`, which picks the next day.
-Race-block refocus, built in stages A–E. Stage A done: `knee-base` plan (3 knee-friendly leg days: heavy slow tempo work, knee-friendly ranges, calves/hips, upper body at maintenance) plus `seated-calf-raise`, `leg-press`, `pogo-hop`. Plan items can carry `tempo` ('down-pause-up' seconds) and `kneeRangeDeg`; a plan can exempt balance pairs on purpose (`balanceExempt` with a reason shown to the user; a test fails if the exemption goes stale). Stage C (running) done: a dated training block (`config/blocks.config.ts` → `domain/block.ts`, stored as `meta.activeBlock`, screen `#/marathon`). 20 weeks in phases; the long run steps +9%/week from the baseline (block-only, under the 10% single-run cap; the global `runIncrease` stays 5%); the block measures the single-run cap in km (logged distance; the generic running model still uses minutes); planned weekly total ≤ +10% over the last full week; every 4th week easier; 2-week taper + race week; week-12 checkpoint (16 km, no pain for 2 days) with the half marathon as fallback. Starting a block creates a `distanceM` running goal with `compoundStep` (milestone dates and re-plans compound weekly instead of the linear pace) and follows the phase's strength plan if none is followed. These block rules were agreed with the user before building (details in `CLAUDE.local.md`). Plan items can carry a `home` version (`PlanItem.home`, `itemAt`/`dayAt` in `domain/plans.ts`; home exercises in `config/exercises.home.config.ts`): a Gym / Home switch on the workout page (meta `planPlace`, per device) swaps exercises; home sessions are tagged `place: 'home'`; plan tests check the home version too (catalog, balance, time). Nutrition: a home-page card with daily protein/carb targets by kind of day (`config/nutrition.config.ts` → `domain/nutrition.ts`, guessed from the day's sessions and the block's race date) and quick meal notes (typed or dictated; Dexie v4 `mealNotes`, in backups) that are shared as text to Claude for rough estimates — no food database in the app. Next: B knee pain scores + next-morning check (Dexie v5; also lets knee pain in strength sessions hold the running block), D stick-figure exercise animations, E running achievements.
+Daily habits (`habits.config.ts`, currently the morning routine) are ticked on the home page; ticks live in the `habitChecks` table (Dexie v3, id `habitId:date`) and are included in backups. The daily streak (`domain/habits.ts`) forgives one missed day per Mon–Sun week (`habit.freePassesPerWeek`); a tick earns a small XP amount.
+Home = tiles (windows, Marathon, Plans). Plans (`#/plans`) are followed with one tap (`meta.activePlan`); a plan day is logged as one session tagged `planId`/`planDayId`, which picks the next day.
+Race-block refocus, built in stages A–D. Stage A done: `knee-base` plan (3 knee-friendly leg days: heavy slow tempo work, knee-friendly ranges, calves/hips, upper body at maintenance) plus `seated-calf-raise`, `leg-press`, `pogo-hop`. Plan items can carry `tempo` ('down-pause-up' seconds) and `kneeRangeDeg`; a plan can exempt balance pairs on purpose (`balanceExempt` with a reason shown to the user; a test fails if the exemption goes stale). Stage C (running) done: a dated training block (`config/blocks.config.ts` → `domain/block.ts`, stored as `meta.activeBlock`, screen `#/marathon`). 20 weeks in phases; the long run steps +9%/week from the baseline (block-only, under the 10% single-run cap; the global `runIncrease` stays 5%); the block measures the single-run cap in km (logged distance; the generic running model still uses minutes); planned weekly total ≤ +10% over the last full week; every 4th week easier; 2-week taper + race week; week-12 checkpoint (16 km, no pain for 2 days) with the half marathon as fallback. Starting a block creates a `distanceM` running goal with `compoundStep` (milestone dates and re-plans compound weekly instead of the linear pace) and follows the phase's strength plan if none is followed. These block rules were agreed with the user before building (details in `CLAUDE.local.md`). Plan items can carry a `home` version (`PlanItem.home`, `itemAt`/`dayAt` in `domain/plans.ts`; home exercises in `config/exercises.home.config.ts`): a Gym / Home switch on the workout page (meta `planPlace`, per device) swaps exercises; home sessions are tagged `place: 'home'`; plan tests check the home version too (catalog, balance, time). Nutrition: a home-page card with daily protein/carb targets by kind of day (`config/nutrition.config.ts` → `domain/nutrition.ts`, guessed from the day's sessions and the block's race date) and quick meal notes (typed or dictated; Dexie v4 `mealNotes`, in backups) that are shared as text to Claude for rough estimates — no food database in the app. Next: B knee pain scores + next-morning check (Dexie v5; also lets knee pain in strength sessions hold the running block), D stick-figure exercise animations.
 Stage 2 (not built yet): editing plans in the app, activity log for climbing/surfing/skiing/yoga, readiness rules after sports, cross-domain "one progression lever per week" rule, habit XP.
 Profiles for other people live in git-ignored `profiles/*.json` (same format as a profile link) and are turned into links via Settings → Share a profile → From a profile file.
 
@@ -18,7 +18,7 @@ Node is installed per-user via winget; in a fresh shell, reload PATH first if `n
 ## What this project is
 A single-user, local-first training app that turns my training into a game.
 Each **window** (tab) is one training area — e.g. Push, Pull, Legs, Hinge, Core, Running, Cycling.
-Each window shows: current level, a **timeline**, **milestones** toward a **final objective**, and **achievements**.
+Each window shows: current level, a **timeline**, and **milestones** toward a **final objective**.
 Progression rules are based on established training science and live in config, never hard-coded in UI.
 
 Audience: just me. Optimise for clarity, correctness of progression logic, and fun — not for scale.
@@ -50,7 +50,7 @@ Three layers. Dependencies point inward only: `ui → data → domain`.
 ```
 src/
   domain/            # PURE TypeScript. No React, no Dexie, no Date.now() inside logic.
-    models.ts        # types: TrainingWindow, Exercise, SetLog, Session, Goal, Milestone, CheckIn, Achievement
+    models.ts        # types: TrainingWindow, Exercise, SetLog, Session, Goal, Milestone, CheckIn
     progression/     # strength.ts (+ ladder.ts), endurance-reps.ts, timed.ts, running.ts, cycling.ts
     milestones.ts    # builds milestones from baseline + goal; re-plans when progress diverges
     goals.ts         # goal creation, projection rate per metric, maybeReplan
@@ -68,7 +68,7 @@ src/
     nutrition.ts     # daily protein/carb targets by kind of day; meal-notes text shared with Claude
     habits.ts        # daily habit streak with a weekly free pass; 7-day strip
     profileLink.ts   # encode/decode/validate profile links (untrusted input: narrowed + bounded)
-    gamification.ts  # XP, levels, streaks, PRs, achievement checks
+    gamification.ts  # XP, levels, streaks, PRs
     oneRepMax.ts     # e1RM estimators
     dates.ts         # pure ISO-date helpers (UTC math)
   config/
@@ -80,23 +80,21 @@ src/
     nutrition.config.ts     # protein/carb g/kg by kind of day, fuelling during long runs, evidence notes — with sources
     blocks.config.ts        # race blocks (marathon, 20 weeks): phases, long-run step, caps, taper, checkpoint — with sources
     plans.config.ts         # suggested 3-day plans (knee-first base, legs/push/pull, full body ×3); unit-tested for balance (or a stated exemption) and ≤ ~1 h
-    achievements.config.ts  # achievement definitions (data, not code)
     profile.seed.ts         # types + loader for the optional git-ignored profile.local.ts (my baselines/goals)
   data/
     db.ts            # Dexie schema + versioned migrations
     repositories/    # read/write functions; the only place that touches the DB
     seed.ts          # first-launch goals from profile.local.ts, if present (once per device)
-    demo.ts          # fake demo data, flagged demo: true
   ui/
     windows/         # WindowView + ExercisePanel: ONE generic screen driven by windows.config.ts
     components/      # MilestoneTimeline, ProgressRing, ProgramCard, SetLogger, ProgressCharts, CheckInSheet, GoalEditor, Celebrations...
     hooks/           # useLiveQuery (Dexie liveQuery), useAppState, useToday (the only clock read)
-    state/derive.ts  # all domain calls for the screens: data → AppState (XP, streak, programs, achievements)
+    state/derive.ts  # all domain calls for the screens: data → AppState (XP, streak, programs, nutrition)
     format.ts        # display formatting + user-facing text for domain codes
   App.tsx
 ```
 
-Data flow: repositories → `useAppState` (live queries) → `deriveAppState` (pure, calls domain) → screens. UI code gets exercises/windows from `state.catalog`, never from `windows.config.ts` directly; edits start from `catalog.windowsForEditing` (unfiltered) so hidden exercises are never dropped. Writes go through repositories; `addSession` / `addCheckIn` also run `maybeReplan` for the window's goals. Celebrations diff successive AppStates (bulk changes such as a demo load are ignored).
+Data flow: repositories → `useAppState` (live queries) → `deriveAppState` (pure, calls domain) → screens. UI code gets exercises/windows from `state.catalog`, never from `windows.config.ts` directly; edits start from `catalog.windowsForEditing` (unfiltered) so hidden exercises are never dropped. Writes go through repositories; `addSession` / `addCheckIn` also run `maybeReplan` for the window's goals. Celebrations diff successive AppStates (bulk changes such as a backup import are ignored).
 
 Rules:
 - `domain/` functions take inputs and return outputs. Pass `today` in as a parameter so everything is testable.
@@ -110,7 +108,6 @@ Rules:
 - **Session**: a dated list of SetLogs plus optional `painFlag` and `feeling (1–5)`.
 - **Goal**: the final objective of a window, e.g. `25 unbroken pull-ups`, `squat 1.5× bodyweight`, `10 km under X min`.
 - **Milestone**: an intermediate checkpoint between baseline and goal, with a target date.
-- **Achievement**: a badge unlocked by a rule (first PR, 4-week consistency, milestone hit...).
 
 Units: store kg, metres, seconds. Format for display only in the UI layer. Dates as ISO strings (`YYYY-MM-DD`).
 
@@ -155,11 +152,10 @@ These are well-supported defaults, not absolutes. Keep them editable in `progres
 - XP is capped per day. Doing more than the plan earns no extra XP (no incentive to overtrain).
 - Streaks are weekly (hit X of planned sessions this week), not daily, with one freeze per month.
 - Levels per window plus a global level.
-- Celebrations: milestone hit → full-screen moment with the stat that improved; achievement → toast; PR → small confetti. Keep animations short and skippable.
-- Achievement definitions live in `achievements.config.ts` as data (`id, title, description, icon, rule`).
+- Celebrations: milestone hit → full-screen moment with the stat that improved; PR → small confetti. Keep animations short and skippable.
 
 ## Customization
-- I can add/remove windows, exercises, goals, and achievements from the UI.
+- I can add/remove windows, exercises and goals from the UI.
 - Every config value (increments, rep ranges, deload interval) can be overridden per exercise.
 - Export / import all data as JSON (manual backup). Never lose data on schema changes.
 

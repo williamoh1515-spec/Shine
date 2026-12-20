@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { clearDemo, loadDemo } from '../../data/demo'
 import { exportAll, importAll, parseBackup } from '../../data/repositories/backup'
 import { saveWindow } from '../../data/repositories/catalog'
 import { ProfileCard } from '../components/ProfileCard'
@@ -12,7 +11,6 @@ interface Props {
 }
 
 export function Settings({ today, state, navigate }: Props) {
-  const { hasDemo } = state
   const [message, setMessage] = useState('')
 
   const download = async () => {
@@ -91,19 +89,6 @@ export function Settings({ today, state, navigate }: Props) {
               }}
             />
           </label>
-        </div>
-      </section>
-
-      <section className="card">
-        <h3>Demo data</h3>
-        <p className="small muted">Six weeks of fake box-squat and cycling data, flagged as demo. Your real data is untouched.</p>
-        <div className="row wrap">
-          <button disabled={hasDemo} onClick={() => void loadDemo(today).then(() => setMessage('Demo loaded.'))}>
-            Load demo
-          </button>
-          <button disabled={!hasDemo} onClick={() => void clearDemo().then(() => setMessage('Demo cleared.'))}>
-            Clear demo
-          </button>
         </div>
       </section>
 

@@ -9,6 +9,18 @@ const SEEDED_KEY = 'seeded'
 const PROFILE_KEY = 'profile'
 
 /**
+ * Demo data was removed from the app. Deletes any left on this device (records flagged
+ * `demo: true`); real data is never flagged, so it is untouched.
+ */
+export async function removeDemoData(database: ShineDb = db): Promise<void> {
+  await database.transaction('rw', database.goals, database.sessions, database.checkIns, async () => {
+    await database.goals.filter((g) => g.demo === true).delete()
+    await database.sessions.filter((s) => s.demo === true).delete()
+    await database.checkIns.filter((c) => c.demo === true).delete()
+  })
+}
+
+/**
  * On first launch, creates goals (and the profile) from profile.local.ts. Without that file
  * (the public build) nothing is created. Runs once per device.
  */
@@ -18,6 +30,7 @@ export async function ensureSeeded(
   seeds: GoalSeed[] = defaultSeeds,
   profile: Profile = defaultProfile,
 ): Promise<void> {
+  await removeDemoData(database)
   await database.transaction('rw', database.meta, database.goals, async () => {
     if (await database.meta.get(SEEDED_KEY)) return
     for (const seed of seeds) {

@@ -64,15 +64,6 @@ describe('dailyStreak', () => {
     expect(s.best).toBe(5)
     expect(s.current).toBe(1)
   })
-
-  it('records the streak length after each ticked day', () => {
-    const s = run(['2026-10-05', '2026-10-06', '2026-10-08'], '2026-10-08')
-    expect(s.streakOnDate).toEqual([
-      { date: '2026-10-05', streak: 1 },
-      { date: '2026-10-06', streak: 2 },
-      { date: '2026-10-08', streak: 3 },
-    ])
-  })
 })
 
 describe('lastSevenDays', () => {

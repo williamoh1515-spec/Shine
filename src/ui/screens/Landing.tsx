@@ -1,7 +1,5 @@
 import { useState } from 'react'
-import { achievements } from '../../config/achievements.config'
 import { planTimeConfig } from '../../config/plans.config'
-import { clearDemo, loadDemo } from '../../data/demo'
 import { estimateMinutes } from '../../domain/plans'
 import { HabitCard } from '../components/HabitCard'
 import { NutritionCard } from '../components/NutritionCard'
@@ -16,7 +14,7 @@ interface Props {
   navigate: (hash: string) => void
 }
 
-/** Home: progress header, next workout, and tiles for each area, plans and achievements. */
+/** Home: progress header, next workout, and tiles for each area and plans. */
 export function Landing({ state, today, navigate }: Props) {
   const { level, streak, activePlan } = state
   const weekDone = Math.min(streak.thisWeekSessions, streak.target)
@@ -125,15 +123,6 @@ export function Landing({ state, today, navigate }: Props) {
           <strong>Plans</strong>
           <span className="small muted">{activePlan ? 'Following 1 plan' : 'Choose a 3-day plan'}</span>
         </button>
-        <button className="card tile" onClick={() => navigate('#/achievements')}>
-          <span className="window-icon" aria-hidden="true">
-            🏅
-          </span>
-          <strong>Achievements</strong>
-          <span className="small muted">
-            {state.unlocked.length}/{achievements.length} unlocked
-          </span>
-        </button>
       </section>
 
       <section className="stack" aria-label="More areas" style={{ gap: 8 }}>
@@ -157,20 +146,6 @@ export function Landing({ state, today, navigate }: Props) {
             navigate(`#/w/${id}`)
           }}
         />
-      )}
-
-      {state.hasDemo ? (
-        <div className="notice row spread wrap small">
-          <span>
-            <span className="badge demo">DEMO</span> Fake sample data is loaded so you can explore.
-          </span>
-          <button onClick={() => void clearDemo()}>Clear demo data</button>
-        </div>
-      ) : (
-        <div className="notice row spread wrap small">
-          <span>Want to see how it looks with 6 weeks of training?</span>
-          <button onClick={() => void loadDemo(today)}>Load demo data</button>
-        </div>
       )}
     </div>
   )

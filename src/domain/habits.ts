@@ -14,8 +14,6 @@ export interface DailyStreak {
   doneToday: boolean
   /** Status per day from the first tick to yesterday, plus today when ticked. */
   days: Map<IsoDate, DayStatus>
-  /** The streak length after each ticked day, oldest first (for achievements). */
-  streakOnDate: { date: IsoDate; streak: number }[]
   /** Whether this week's free pass is still unused. */
   passAvailable: boolean
 }
@@ -23,10 +21,9 @@ export interface DailyStreak {
 export function dailyStreak(checked: IsoDate[], today: IsoDate, freePassesPerWeek: number): DailyStreak {
   const ticks = new Set(checked.filter((d) => d <= today))
   const days = new Map<IsoDate, DayStatus>()
-  const streakOnDate: DailyStreak['streakOnDate'] = []
   const first = [...ticks].sort()[0]
   if (first === undefined) {
-    return { current: 0, best: 0, doneToday: false, days, streakOnDate, passAvailable: freePassesPerWeek > 0 }
+    return { current: 0, best: 0, doneToday: false, days, passAvailable: freePassesPerWeek > 0 }
   }
 
   let streak = 0
@@ -43,7 +40,6 @@ export function dailyStreak(checked: IsoDate[], today: IsoDate, freePassesPerWee
       streak++
       best = Math.max(best, streak)
       days.set(d, 'done')
-      streakOnDate.push({ date: d, streak })
     } else if (d === today) {
       // Still open: neither a miss nor a pass.
     } else if (streak > 0 && passesUsed < freePassesPerWeek) {
@@ -59,7 +55,6 @@ export function dailyStreak(checked: IsoDate[], today: IsoDate, freePassesPerWee
     best,
     doneToday: ticks.has(today),
     days,
-    streakOnDate,
     passAvailable: passesUsed < freePassesPerWeek,
   }
 }

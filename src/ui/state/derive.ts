@@ -1,4 +1,3 @@
-import { achievements } from '../../config/achievements.config'
 import { gamificationConfig, progressionConfig } from '../../config/progression.config'
 import { balanceConfig, balancePairs } from '../../config/balance.config'
 import { habits as habitList } from '../../config/habits.config'
@@ -26,10 +25,8 @@ import { evaluateBalance, type BalanceResult } from '../../domain/balance'
 import type { Catalog } from '../../domain/catalog'
 import {
   computeXp,
-  evaluateAchievements,
   levelFromXp,
   personalRecords,
-  rirFullyLogged,
   weeklyStreak,
   type LevelInfo,
   type PersonalRecord,
@@ -40,7 +37,7 @@ import { projectionFor } from '../../domain/goals'
 import { earnedMilestoneDates, milestoneStatuses, type MilestoneStatus } from '../../domain/milestones'
 import { fastProgressSuggestion, observedRate, personalPace, type RaiseSuggestion } from '../../domain/personalPace'
 import { priorRate, type PriorRate } from '../../domain/priors'
-import type { CheckIn, Goal, Habit, HabitCheck, IsoDate, Profile, Session, TrainingWindow, UnlockedAchievement, WindowId } from '../../domain/models'
+import type { CheckIn, Goal, Habit, HabitCheck, IsoDate, Profile, Session, TrainingWindow, WindowId } from '../../domain/models'
 import { suggestNextGoal, type GoalSuggestion } from '../../domain/naturalPace'
 import { buildWeekProgram, type WeekProgram } from '../../domain/program'
 
@@ -91,9 +88,7 @@ export interface AppState {
   level: LevelInfo
   streak: StreakSummary
   prs: PersonalRecord[]
-  unlocked: UnlockedAchievement[]
   milestonesHit: number
-  hasDemo: boolean
   catalog: Catalog
   profile: Profile
   /** Opposite-muscle balance across all logged training. */
@@ -214,19 +209,6 @@ export function deriveAppState(
     [...w.goals, ...w.completedGoals].flatMap((g) => earnedMilestoneDates(g.goal, g.history)),
   )
 
-  const unlocked = evaluateAchievements(achievements, {
-    sessionDates: sessions.map((s) => s.date),
-    prDates: prs.map((p) => p.date),
-    milestoneHitDates,
-    rirLoggedDates: sessions.filter(rirFullyLogged).map((s) => s.date),
-    testDates: sessions.filter((s) => s.kind === 'test').map((s) => s.date),
-    deloadDates: sessions.filter((s) => s.kind === 'deload').map((s) => s.date),
-    checkInDates: checkIns.map((c) => c.date),
-    streakWeeks: streak.weeks,
-    // Any habit's streak counts: the achievement is about the daily routine habit.
-    habitStreak: habitViews.flatMap((h) => h.streak.streakOnDate).sort((a, b) => (a.date < b.date ? -1 : 1)),
-  })
-
   const block = blockCtx && blockView(blockCtx, sessions, checkIns, today)
   return {
     windows: windowViews,
@@ -235,9 +217,7 @@ export function deriveAppState(
     level: levelFromXp(xp.total, gamificationConfig),
     streak,
     prs,
-    unlocked,
     milestonesHit: milestoneHitDates.length,
-    hasDemo: goals.some((g) => g.demo) || sessions.some((s) => s.demo),
     catalog,
     profile,
     balance: evaluateBalance(balancePairs, sessions, exercisesById, today, balanceConfig),

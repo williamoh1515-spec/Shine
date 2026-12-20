@@ -64,7 +64,7 @@ export function ExercisePanel({ state, windowId, exerciseId, today }: Props) {
             <ProgressRing value={goalView.progress} size={72} label="Goal progress" />
             <div className="grow">
               <h2>
-                {goalView.goal.title} {goalView.goal.demo && <span className="badge demo">DEMO</span>}
+                {goalView.goal.title}
               </h2>
               <p className="small muted">{exercise?.name}</p>
               <p className="tabular">
@@ -223,7 +223,7 @@ export function ExercisePanel({ state, windowId, exerciseId, today }: Props) {
                 <li key={s.id} className="row spread">
                   <span className="small">
                     <strong>{formatDate(s.date)}</strong> {s.kind !== 'training' && <span className="badge">{s.kind}</span>}{' '}
-                    {s.painFlag && <span className="badge warn">pain</span>} {s.demo && <span className="badge demo">demo</span>}
+                    {s.painFlag && <span className="badge warn">pain</span>}
                     <br />
                     <span className="muted">
                       {s.setLogs

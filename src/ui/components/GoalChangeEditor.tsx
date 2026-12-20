@@ -80,7 +80,7 @@ export function GoalChangeEditor({ goal, exercise, currentValue, today, bodyMass
           </ol>
           <p className="small muted">
             {paceOverride !== undefined ? 'Dates follow your own logged pace. ' : 'Dates follow the expected pace for this lift. '}
-            Milestones you already reached stay in your history and achievements.
+            Milestones you already reached stay in your history.
           </p>
         </div>
       )}

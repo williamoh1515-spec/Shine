@@ -1,11 +1,10 @@
-// Hash routes: #/, #/settings, #/share, #/achievements, #/marathon, #/plans[/<plan>[/<day>]],
+// Hash routes: #/, #/settings, #/share, #/marathon, #/plans[/<plan>[/<day>]],
 // #/join?p=…, #/w/<window>[/<exercise>]
 
 export type Route =
   | { name: 'landing' }
   | { name: 'settings' }
   | { name: 'share' }
-  | { name: 'achievements' }
   | { name: 'marathon' }
   | { name: 'plans'; planId?: string; dayId?: string }
   | { name: 'join'; payload: string }
@@ -16,7 +15,6 @@ export function parseRoute(hash: string): Route {
   const parts = path.split('/').filter(Boolean)
   if (parts[0] === 'settings') return { name: 'settings' }
   if (parts[0] === 'share') return { name: 'share' }
-  if (parts[0] === 'achievements') return { name: 'achievements' }
   if (parts[0] === 'marathon') return { name: 'marathon' }
   if (parts[0] === 'plans') return { name: 'plans', planId: parts[1], dayId: parts[2] }
   if (parts[0] === 'join') return { name: 'join', payload: new URLSearchParams(query).get('p') ?? '' }
