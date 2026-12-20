@@ -1,6 +1,7 @@
 import { exercises as builtInExercises, windows as builtInWindows } from '../../config/windows.config'
 import { mergeCatalog, type Catalog } from '../../domain/catalog'
 import type { Exercise, Profile, TrainingWindow } from '../../domain/models'
+import type { Place } from '../../domain/plans'
 import { toProfile } from '../../domain/profileLink'
 import { db, type ShineDb } from '../db'
 
@@ -74,4 +75,15 @@ export async function getActivePlan(database: ShineDb = db): Promise<ActivePlan 
 export async function setActivePlan(plan: ActivePlan | null, database: ShineDb = db): Promise<void> {
   if (plan === null) await database.meta.delete(ACTIVE_PLAN_KEY)
   else await database.meta.put({ key: ACTIVE_PLAN_KEY, value: plan })
+}
+
+const PLAN_PLACE_KEY = 'planPlace'
+
+/** Where plan days are done on this device (last choice); gym unless home was picked. */
+export async function getPlanPlace(database: ShineDb = db): Promise<Place> {
+  return (await database.meta.get(PLAN_PLACE_KEY))?.value === 'home' ? 'home' : 'gym'
+}
+
+export async function setPlanPlace(place: Place, database: ShineDb = db): Promise<void> {
+  await database.meta.put({ key: PLAN_PLACE_KEY, value: place })
 }

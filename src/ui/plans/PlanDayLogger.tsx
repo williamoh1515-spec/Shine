@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { plansById, planTimeConfig } from '../../config/plans.config'
 import { progressionConfig } from '../../config/progression.config'
+import { getPlanPlace, setPlanPlace } from '../../data/repositories/catalog'
 import { addSession, saveGoal } from '../../data/repositories/training'
 import type { SetLog } from '../../domain/models'
-import { estimateMinutes, prescribeItem } from '../../domain/plans'
+import { dayAt, estimateMinutes, hasHomeVersion, prescribeItem, type Place } from '../../domain/plans'
 import { GoalEditor } from '../components/GoalEditor'
+import { useLiveQuery } from '../hooks/useLiveQuery'
 import { emptyRow, toSetLog, type Row } from '../components/setRows'
 import type { AppState } from '../state/derive'
 import { PlanItemCard } from './PlanItemCard'
@@ -17,10 +19,33 @@ interface Props {
   navigate: (hash: string) => void
 }
 
-/** Log a whole plan day: each exercise with today's prescription, then save one session. */
-export function PlanDayLogger({ state, planId, dayId, today, navigate }: Props) {
+/**
+ * Log a whole plan day. Plans with home versions get a Gym / Home switch (remembered on this
+ * device); switching swaps each exercise for its home version and starts the form afresh.
+ */
+export function PlanDayLogger(props: Props) {
+  const stored = useLiveQuery(getPlanPlace)
+  const plan = plansById[props.planId]
+  if (stored === undefined) return null
+  const homeOffered = plan !== undefined && hasHomeVersion(plan)
+  const place: Place = homeOffered ? stored : 'gym'
+  const switcher = homeOffered && (
+    <div className="row place-switch" role="group" aria-label="Where are you training?">
+      {(['gym', 'home'] as const).map((p) => (
+        <button key={p} className="grow" aria-pressed={place === p} onClick={() => void setPlanPlace(p)}>
+          {p === 'gym' ? '🏋️ Gym' : '🏠 Home'}
+        </button>
+      ))}
+    </div>
+  )
+  return <PlanDayWorkout key={place} {...props} place={place} switcher={switcher} />
+}
+
+/** Each exercise with today's prescription, then save one session. */
+function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher }: Props & { place: Place; switcher: ReactNode }) {
   const plan = plansById[planId]
-  const day = plan?.days.find((d) => d.id === dayId)
+  const gymDay = plan?.days.find((d) => d.id === dayId)
+  const day = useMemo(() => gymDay && dayAt(gymDay, place), [gymDay, place])
   const exercises = state.catalog.exercisesById
   const windowView = state.windows.find((w) => w.window.id === plan?.windowId)
 
@@ -66,7 +91,7 @@ export function PlanDayLogger({ state, planId, dayId, today, navigate }: Props) 
     setSaving(true)
     try {
       await addSession(
-        { date: today, windowId: plan.windowId, kind: 'training', setLogs, planId: plan.id, planDayId: day.id, feeling, painFlag: pain || undefined },
+        { date: today, windowId: plan.windowId, kind: 'training', setLogs, planId: plan.id, planDayId: day.id, feeling, painFlag: pain || undefined, ...(place === 'home' ? { place } : {}) },
         today,
       )
       navigate('#/')
@@ -86,6 +111,7 @@ export function PlanDayLogger({ state, planId, dayId, today, navigate }: Props) 
         </button>
         <h1 className="grow">{day.title}</h1>
       </header>
+      {switcher}
       <p className="small muted">
         {plan.name} · ≈ {estimateMinutes(day, exercises, planTimeConfig)} min. Same letter = superset: alternate A1 and A2, rest after
         the pair. Numbers are prefilled from your history or goals; change them to what you actually did, then tap Mark done.

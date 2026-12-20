@@ -282,3 +282,7 @@ details summary { cursor: pointer; min-height: 32px; display: flex; align-items:
 /* Stopwatch on each workout exercise. */
 .stopwatch { gap: 8px; }
 .stopwatch-time { font-size: 1.25rem; font-weight: 600; min-width: 6.5ch; }
+
+/* Gym / Home switch on a plan day. */
+.place-switch { gap: 8px; }
+.place-switch button { min-height: 44px; }
