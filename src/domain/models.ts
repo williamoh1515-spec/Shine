@@ -225,6 +225,15 @@ export interface HabitCheck {
   date: IsoDate
 }
 
+/** What was eaten, as said or typed; estimated later by sharing it with Claude. */
+export interface MealNote {
+  id: string
+  date: IsoDate
+  /** 'HH:MM' local time. */
+  time: string
+  text: string
+}
+
 export type IssueType = 'pain' | 'tooHard' | 'tooEasy' | 'missedSessions' | 'plateau'
 
 export interface CheckIn {
