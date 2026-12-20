@@ -4,20 +4,32 @@ import { plans, plansById, planTimeConfig } from '../config/plans.config'
 import { progressionConfig } from '../config/progression.config'
 import { exercisesById } from '../config/windows.config'
 import { createGoal } from './goals'
-import { estimateMinutes, nextDay, planBalance, prescribeItem, type PlanItem } from './plans'
+import { dayAt, estimateMinutes, hasHomeVersion, itemAt, nextDay, planBalance, prescribeItem, type PlanItem } from './plans'
 import { session, sets } from './testUtils'
 
 const plan = plansById['legs-push-pull']!
 
 describe('suggested plans', () => {
-  it.each(plans.map((p) => [p.id, p] as const))('%s only uses exercises from the catalog', (_, p) => {
-    for (const day of p.days) for (const item of day.items) expect(exercisesById[item.exerciseId], item.exerciseId).toBeDefined()
+  // Every check runs on the gym version and, where a plan has one, on the home version.
+  const versions = plans.flatMap((p) =>
+    (hasHomeVersion(p) ? (['gym', 'home'] as const) : (['gym'] as const)).map((place) => [`${p.id} (${place})`, p, place] as const),
+  )
+
+  it.each(versions)('%s only uses exercises from the catalog', (_, p, place) => {
+    for (const day of p.days) for (const item of dayAt(day, place).items) expect(exercisesById[item.exerciseId], item.exerciseId).toBeDefined()
   })
 
-  it.each(plans.map((p) => [p.id, p] as const))('%s is balanced on every opposite-muscle pair', (_, p) => {
-    const result = planBalance(p, exercisesById, balancePairs)
+  it.each(versions)('%s is balanced on every opposite-muscle pair', (_, p, place) => {
+    const result = planBalance(p, exercisesById, balancePairs, place)
     expect(result.length).toBeGreaterThan(0)
     for (const r of result) expect(r.ok || r.exempt, `${r.pairId}: ${r.a} vs ${r.b} sets`).toBe(true)
+  })
+
+  it('has a home version of the knee plan without gym machines or barbells', () => {
+    const gymOnly = ['box-squat', 'back-squat', 'romanian-deadlift', 'trap-bar-deadlift', 'deadlift', 'leg-press', 'leg-extension', 'seated-calf-raise', 'bench-press', 'barbell-row']
+    const knee = plansById['knee-base']!
+    expect(hasHomeVersion(knee)).toBe(true)
+    for (const day of knee.days) for (const item of dayAt(day, 'home').items) expect(gymOnly, item.exerciseId).not.toContain(item.exerciseId)
   })
 
   it.each(plans.filter((p) => p.balanceExempt).map((p) => [p.id, p] as const))(
@@ -45,7 +57,7 @@ describe('suggested plans', () => {
 
   it('gives knee ranges as [least, most] bend within 0–180°', () => {
     for (const p of plans)
-      for (const day of p.days)
+      for (const day of [...p.days, ...p.days.map((d) => dayAt(d, 'home'))])
         for (const item of day.items)
           if (item.kneeRangeDeg) {
             const [lo, hi] = item.kneeRangeDeg
@@ -57,12 +69,13 @@ describe('suggested plans', () => {
 
   it('writes tempo as seconds down-pause-up', () => {
     for (const p of plans)
-      for (const day of p.days) for (const item of day.items) if (item.tempo) expect(item.tempo, item.exerciseId).toMatch(/^\d+-\d+-\d+$/)
+      for (const day of [...p.days, ...p.days.map((d) => dayAt(d, 'home'))])
+        for (const item of day.items) if (item.tempo) expect(item.tempo, item.exerciseId).toMatch(/^\d+-\d+-\d+$/)
   })
 
-  it.each(plans.map((p) => [p.id, p] as const))('%s fits in about an hour per session', (_, p) => {
+  it.each(versions)('%s fits in about an hour per session', (_, p, place) => {
     for (const day of p.days) {
-      const min = estimateMinutes(day, exercisesById, planTimeConfig)
+      const min = estimateMinutes(dayAt(day, place), exercisesById, planTimeConfig)
       expect(min, day.id).toBeGreaterThanOrEqual(45)
       expect(min, day.id).toBeLessThanOrEqual(65)
     }
@@ -70,6 +83,33 @@ describe('suggested plans', () => {
 
   it('has three days per plan (max three sessions a week)', () => {
     for (const p of plans) expect(p.days).toHaveLength(3)
+  })
+})
+
+describe('itemAt', () => {
+  const gym: PlanItem = { exerciseId: 'box-squat', sets: 4, reps: [5, 6], main: true, superset: 'A1', tempo: '2-1-1', note: 'gym' }
+
+  it('keeps the gym item at the gym, without its home version', () => {
+    const item = itemAt({ ...gym, home: { exerciseId: 'single-leg-box-squat', sets: 3 } }, 'gym')
+    expect(item).toEqual(gym)
+  })
+
+  it('uses the gym item at home when there is no home version', () => {
+    expect(itemAt(gym, 'home')).toEqual(gym)
+  })
+
+  it('replaces the whole dose with another exercise, keeping superset and main', () => {
+    const item = itemAt({ ...gym, home: { exerciseId: 'single-leg-box-squat', sets: 3, reps: [6, 12] } }, 'home')
+    expect(item).toEqual({ exerciseId: 'single-leg-box-squat', sets: 3, reps: [6, 12], superset: 'A1', main: true })
+  })
+
+  it('keeps the gym number of sets when the home version gives none', () => {
+    expect(itemAt({ ...gym, home: { exerciseId: 'single-leg-box-squat' } }, 'home').sets).toBe(4)
+  })
+
+  it('overrides only the given fields for the same exercise', () => {
+    const item = itemAt({ ...gym, home: { exerciseId: 'box-squat', note: 'home' } }, 'home')
+    expect(item).toEqual({ ...gym, note: 'home' })
   })
 })
 

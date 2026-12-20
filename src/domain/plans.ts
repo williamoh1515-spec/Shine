@@ -27,6 +27,37 @@ export interface PlanItem {
   /** Knee bend to stay within, degrees (0 = straight), e.g. [0, 90] or [45, 90]. */
   kneeRangeDeg?: [number, number]
   note?: string
+  /**
+   * What to do instead at home (dumbbells, kettlebells, band, box). Superset and main come from
+   * the gym item; anything not given here is kept. No home version = the same exercise at home.
+   */
+  home?: HomeVariant
+}
+
+export type HomeVariant = Partial<Omit<PlanItem, 'superset' | 'main' | 'home'>> & { exerciseId: string }
+
+/** Where a plan day is done. */
+export type Place = 'gym' | 'home'
+
+/**
+ * The item as done at this place. A home variant with another exercise replaces the whole dose
+ * (only the number of sets falls back to the gym's); with the same exercise it overrides fields.
+ */
+export function itemAt(item: PlanItem, place: Place): PlanItem {
+  const { home, ...gym } = item
+  if (place === 'gym' || home === undefined) return gym
+  if (home.exerciseId === gym.exerciseId) return { ...gym, ...home }
+  return { sets: gym.sets, ...home, ...(gym.superset !== undefined ? { superset: gym.superset } : {}), ...(gym.main ? { main: true } : {}) }
+}
+
+/** The day as done at this place. */
+export function dayAt(day: PlanDay, place: Place): PlanDay {
+  return { ...day, items: day.items.map((i) => itemAt(i, place)) }
+}
+
+/** True when some item of the plan has a home version. */
+export function hasHomeVersion(plan: Plan): boolean {
+  return plan.days.some((d) => d.items.some((i) => i.home !== undefined))
 }
 
 export interface PlanDay {
@@ -73,10 +104,10 @@ export function estimateMinutes(day: PlanDay, exercises: Record<string, Exercise
 }
 
 /** Sets per week each muscle gets from one week of the plan (every day done once). */
-export function planWeeklySets(plan: Plan, exercises: Record<string, Exercise>, muscles: MuscleGroup[]): number {
+export function planWeeklySets(plan: Plan, exercises: Record<string, Exercise>, muscles: MuscleGroup[], place: Place = 'gym'): number {
   let sets = 0
   for (const day of plan.days) {
-    for (const item of day.items) {
+    for (const item of dayAt(day, place).items) {
       if (exercises[item.exerciseId]?.muscles?.some((m) => muscles.includes(m))) sets += item.sets
     }
   }
@@ -93,12 +124,12 @@ export interface PlanBalance {
 }
 
 /** The plan's weekly volume for each opposite-muscle pair, judged like the balance card. */
-export function planBalance(plan: Plan, exercises: Record<string, Exercise>, pairs: BalancePair[]): PlanBalance[] {
+export function planBalance(plan: Plan, exercises: Record<string, Exercise>, pairs: BalancePair[], place: Place = 'gym'): PlanBalance[] {
   return pairs.flatMap((p) => {
     const v = p.volume
     if (v === undefined) return []
-    const a = planWeeklySets(plan, exercises, p.a.muscles)
-    const b = planWeeklySets(plan, exercises, p.b.muscles)
+    const a = planWeeklySets(plan, exercises, p.a.muscles, place)
+    const b = planWeeklySets(plan, exercises, p.b.muscles, place)
     const ratio = b === 0 ? (a > 0 ? Number.POSITIVE_INFINITY : 0) : a / b
     const ok = ratio >= v.aim * (1 - v.tolerance) && (v.atLeast === true || ratio <= v.aim * (1 + v.tolerance))
     return [{ pairId: p.id, a, b, ok, exempt: plan.balanceExempt?.pairIds.includes(p.id) ?? false }]

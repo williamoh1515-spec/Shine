@@ -161,6 +161,8 @@ export interface Session {
   /** Set when logged from a plan day; used to suggest the next day of the plan. */
   planId?: string
   planDayId?: string
+  /** Where a plan day was done; absent = gym. */
+  place?: 'home'
   demo?: boolean
 }
 
