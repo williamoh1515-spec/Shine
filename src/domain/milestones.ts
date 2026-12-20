@@ -11,11 +11,30 @@ export interface MilestoneInput {
   /** Milestone values are rounded to this step (e.g. a 2.5 kg plate jump, 1 rep). */
   roundTo: number
   fractions: readonly number[]
+  /** Value grows by this share per week instead of `weeklyRate` (see Goal.compoundStep). */
+  compoundStep?: number
 }
 
 function daysToGain(gain: number, weeklyRate: number): number {
   if (weeklyRate <= 0) throw new Error('weeklyRate must be positive')
   return Math.ceil((Math.max(0, gain) / weeklyRate) * 7)
+}
+
+/** Days to go from one value to another: linear at `weeklyRate`, or compounding by `compoundStep`. */
+export function daysBetweenValues(from: number, to: number, weeklyRate: number, compoundStep?: number): number {
+  if (compoundStep !== undefined && compoundStep > 0 && from > 0) {
+    const weeks = Math.log(Math.max(to, from) / from) / Math.log(1 + compoundStep)
+    return Math.ceil(weeks * 7)
+  }
+  return daysToGain(to - from, weeklyRate)
+}
+
+/** How many weeks `current` is ahead (+) or behind (−) `projected` at the given pace. */
+function weeksAhead(current: number, projected: number, weeklyRate: number, compoundStep?: number): number {
+  if (compoundStep !== undefined && compoundStep > 0 && current > 0 && projected > 0) {
+    return Math.log(current / projected) / Math.log(1 + compoundStep)
+  }
+  return (current - projected) / weeklyRate
 }
 
 function roundToStep(value: number, step: number): number {
@@ -24,7 +43,7 @@ function roundToStep(value: number, step: number): number {
 
 /** Splits the baseline→target gap into milestones with conservative projected dates. */
 export function buildMilestones(input: MilestoneInput): Milestone[] {
-  const { baseline, target, startDate, weeklyRate, roundTo, fractions } = input
+  const { baseline, target, startDate, weeklyRate, roundTo, fractions, compoundStep } = input
   if (target <= baseline) {
     return [{ index: 0, fraction: 1, targetValue: target, targetDate: startDate }]
   }
@@ -39,7 +58,7 @@ export function buildMilestones(input: MilestoneInput): Milestone[] {
       index: milestones.length,
       fraction,
       targetValue: value,
-      targetDate: addDays(startDate, daysToGain(value - baseline, weeklyRate)),
+      targetDate: addDays(startDate, daysBetweenValues(baseline, value, weeklyRate, compoundStep)),
     })
     previous = value
   }
@@ -87,6 +106,7 @@ export function replan(
   today: IsoDate,
   weeklyRate: number,
   reason: MilestonePlan['reason'],
+  compoundStep?: number,
 ): MilestonePlan {
   return {
     createdOn: today,
@@ -96,7 +116,7 @@ export function replan(
       .filter((m) => m.targetValue > currentValue)
       .map((m) => ({
         ...m,
-        targetDate: addDays(today, daysToGain(m.targetValue - currentValue, weeklyRate)),
+        targetDate: addDays(today, daysBetweenValues(currentValue, m.targetValue, weeklyRate, compoundStep)),
       })),
   }
 }
@@ -111,12 +131,13 @@ export function evaluateReplan(
   today: IsoDate,
   weeklyRate: number,
   thresholdWeeks: number,
+  compoundStep?: number,
 ): MilestonePlan | undefined {
   const remaining = plan.milestones.filter((m) => m.targetValue > currentValue)
   if (remaining.length === 0 || weeklyRate <= 0) return undefined
-  const weeksDiff = (currentValue - projectedValueOn(plan, today)) / weeklyRate
-  if (weeksDiff >= thresholdWeeks) return replan(plan, currentValue, today, weeklyRate, 'ahead')
-  if (weeksDiff <= -thresholdWeeks) return replan(plan, currentValue, today, weeklyRate, 'behind')
+  const weeksDiff = weeksAhead(currentValue, projectedValueOn(plan, today), weeklyRate, compoundStep)
+  if (weeksDiff >= thresholdWeeks) return replan(plan, currentValue, today, weeklyRate, 'ahead', compoundStep)
+  if (weeksDiff <= -thresholdWeeks) return replan(plan, currentValue, today, weeklyRate, 'behind', compoundStep)
   return undefined
 }
 

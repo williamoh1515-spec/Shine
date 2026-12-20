@@ -106,9 +106,9 @@ export function maybeReplan(
   const next =
     force !== undefined
       ? plan.milestones.some((m) => m.targetValue > current)
-        ? replan(plan, current, today, weeklyRate, force)
+        ? replan(plan, current, today, weeklyRate, force, goal.compoundStep)
         : undefined
-      : evaluateReplan(plan, current, today, weeklyRate, config.milestones.replanThresholdWeeks)
+      : evaluateReplan(plan, current, today, weeklyRate, config.milestones.replanThresholdWeeks, goal.compoundStep)
   return next === undefined ? undefined : { ...goal, plans: [...goal.plans, next] }
 }
 
@@ -128,6 +128,8 @@ export interface NewGoalInput {
   startLoadKg?: number
   /** Lets big-lift milestone dates use the pace for this lifter's level. */
   bodyMassKg?: number
+  /** Milestone dates compound by this share per week (see Goal.compoundStep). */
+  compoundStep?: number
   demo?: boolean
 }
 
@@ -140,6 +142,7 @@ export function createGoal(input: NewGoalInput, config: ProgressionConfig): Goal
   return {
     ...(input.minReps !== undefined ? { minReps: input.minReps } : {}),
     ...(input.startLoadKg !== undefined ? { startLoadKg: input.startLoadKg } : {}),
+    ...(input.compoundStep !== undefined ? { compoundStep: input.compoundStep } : {}),
     id: input.id,
     windowId: input.windowId,
     exerciseId: input.exercise.id,
@@ -159,6 +162,7 @@ export function createGoal(input: NewGoalInput, config: ProgressionConfig): Goal
         weeklyRate,
         roundTo,
         fractions: config.milestones.fractions,
+        compoundStep: input.compoundStep,
       }),
     ],
   }
@@ -211,6 +215,7 @@ export function changeGoalTarget(
           weeklyRate,
           roundTo,
           fractions: config.milestones.fractions,
+          compoundStep: goal.compoundStep,
         }),
       },
     ],

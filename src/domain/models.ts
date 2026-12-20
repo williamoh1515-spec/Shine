@@ -196,6 +196,11 @@ export interface Goal {
   startLoadKg?: number
   /** Set when the goal was reached and replaced by a new one. Completed goals stay as history. */
   completedOn?: IsoDate
+  /**
+   * Milestone dates assume the value grows by this share each week (e.g. 0.09 for a long run in a
+   * marathon block) instead of the metric's linear pace. Also used when re-planning.
+   */
+  compoundStep?: number
   /** "Not now" on a raise-your-goal suggestion; it comes back after the next logged session. */
   dismissedRaiseAt?: IsoDate
   /** Newest last. The last plan is the active one; older ones are history. */
