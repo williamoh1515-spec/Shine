@@ -9,6 +9,7 @@ v0.2 (Stage 1 of the "customizable app + profile links" plan). Windows/exercises
 Goals adapt: expected pace per lift comes from research priors (`naturalProgress.liftKgPerYear`: Latella et al. 2022 for squat/deadlift/bench; overhead press extrapolated; level multipliers heuristic). Once ≥4 sessions over ≥3 weeks exist, the logged trend is blended in (`personalPace`). Faster than 1.5× expected → a one-tap "Raise goal" suggestion (never automatic; "Not now" until the next session). Goals can be changed any time ("Change goal" → new `manual` milestone plan; old plans kept; earned milestones still count). When a goal is reached, a next goal ~12 weeks ahead is suggested; accepting marks the old goal `completedOn`.
 Daily habits (`habits.config.ts`, currently the morning routine) are ticked on the home page; ticks live in the `habitChecks` table (Dexie v3, id `habitId:date`) and are included in backups. The daily streak (`domain/habits.ts`) forgives one missed day per Mon–Sun week (`habit.freePassesPerWeek`); a tick earns a small XP amount; streak achievements at 7 and 30 days.
 Home = tiles (windows, Plans, Achievements). Plans (`#/plans`) are followed with one tap (`meta.activePlan`); a plan day is logged as one session tagged `planId`/`planDayId`, which picks the next day.
+Marathon refocus (Geneva, May 2027), built in stages A–E. Stage A done: `knee-base` plan (3 leg days for kneecap pain: heavy slow tempo work, knee-friendly ranges, calves/hips, upper body at maintenance) plus `seated-calf-raise`, `leg-press`, `pogo-hop`. Plan items can carry `tempo` ('down-pause-up' seconds) and `kneeRangeDeg`; a plan can exempt balance pairs on purpose (`balanceExempt` with a reason shown to the user; a test fails if the exemption goes stale). Next: B knee pain scores + next-morning check (Dexie v4), C dated training block (phases, per-block long-run step, week-12 checkpoint, running goal), D stick-figure exercise animations, E running achievements.
 Stage 2 (not built yet): editing plans in the app, activity log for climbing/surfing/skiing/yoga, readiness rules after sports, cross-domain "one progression lever per week" rule, habit XP.
 Profiles for other people live in git-ignored `profiles/*.json` (same format as a profile link) and are turned into links via Settings → Share a profile → From a profile file.
 
@@ -73,7 +74,7 @@ src/
     windows.config.ts       # which windows exist, which exercises belong to each (muscles + pairWith per exercise)
     exercises.knee.config.ts # knee & balance (physio-style) and ratio-test exercises
     balance.config.ts       # antagonist pairs: target ratios, why, evidence level, sources (shown as info boxes)
-    plans.config.ts         # suggested 3-day plans (legs/push/pull, full body ×3); unit-tested for balance and ≤ ~1 h
+    plans.config.ts         # suggested 3-day plans (knee-first base, legs/push/pull, full body ×3); unit-tested for balance (or a stated exemption) and ≤ ~1 h
     achievements.config.ts  # achievement definitions (data, not code)
     profile.seed.ts         # types + loader for the optional git-ignored profile.local.ts (my baselines/goals)
   data/

@@ -17,7 +17,47 @@ describe('suggested plans', () => {
   it.each(plans.map((p) => [p.id, p] as const))('%s is balanced on every opposite-muscle pair', (_, p) => {
     const result = planBalance(p, exercisesById, balancePairs)
     expect(result.length).toBeGreaterThan(0)
-    for (const r of result) expect(r.ok, `${r.pairId}: ${r.a} vs ${r.b} sets`).toBe(true)
+    for (const r of result) expect(r.ok || r.exempt, `${r.pairId}: ${r.a} vs ${r.b} sets`).toBe(true)
+  })
+
+  it.each(plans.filter((p) => p.balanceExempt).map((p) => [p.id, p] as const))(
+    '%s only exempts real pairs that it really leaves unbalanced, with a reason',
+    (_, p) => {
+      const exempt = p.balanceExempt!
+      expect(exempt.reason.length).toBeGreaterThan(20)
+      const result = planBalance(p, exercisesById, balancePairs)
+      for (const id of exempt.pairIds) {
+        const r = result.find((x) => x.pairId === id)
+        expect(r, id).toBeDefined()
+        // A stale exemption would hide a real imbalance later on.
+        expect(r!.ok, `${id} is balanced now: drop the exemption`).toBe(false)
+      }
+    },
+  )
+
+  it('marks a pair as exempt only for the plan that exempts it', () => {
+    const exempting = planBalance(plansById['knee-base']!, exercisesById, balancePairs)
+    expect(exempting.find((r) => r.pairId === 'hamstrings-quads')?.exempt).toBe(true)
+    expect(exempting.find((r) => r.pairId === 'pull-push')?.exempt).toBe(false)
+    const other = planBalance(plan, exercisesById, balancePairs)
+    expect(other.every((r) => !r.exempt)).toBe(true)
+  })
+
+  it('gives knee ranges as [least, most] bend within 0–180°', () => {
+    for (const p of plans)
+      for (const day of p.days)
+        for (const item of day.items)
+          if (item.kneeRangeDeg) {
+            const [lo, hi] = item.kneeRangeDeg
+            expect(lo, item.exerciseId).toBeGreaterThanOrEqual(0)
+            expect(hi, item.exerciseId).toBeGreaterThan(lo)
+            expect(hi, item.exerciseId).toBeLessThanOrEqual(180)
+          }
+  })
+
+  it('writes tempo as seconds down-pause-up', () => {
+    for (const p of plans)
+      for (const day of p.days) for (const item of day.items) if (item.tempo) expect(item.tempo, item.exerciseId).toMatch(/^\d+-\d+-\d+$/)
   })
 
   it.each(plans.map((p) => [p.id, p] as const))('%s fits in about an hour per session', (_, p) => {

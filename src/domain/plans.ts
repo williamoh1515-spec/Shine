@@ -22,6 +22,10 @@ export interface PlanItem {
   superset?: string
   /** Heavy main lift: longer rests in the time estimate. */
   main?: boolean
+  /** Seconds down-pause-up, e.g. '3-0-3' for heavy slow resistance. */
+  tempo?: string
+  /** Knee bend to stay within, degrees (0 = straight), e.g. [0, 90] or [45, 90]. */
+  kneeRangeDeg?: [number, number]
   note?: string
 }
 
@@ -39,6 +43,8 @@ export interface Plan {
   /** Window the sessions are logged in. */
   windowId: string
   days: PlanDay[]
+  /** Opposite-muscle pairs this plan leaves unbalanced on purpose, with the reason shown to the user. */
+  balanceExempt?: { pairIds: string[]; reason: string }
 }
 
 export interface TimeConfig {
@@ -82,6 +88,8 @@ export interface PlanBalance {
   a: number
   b: number
   ok: boolean
+  /** Unbalanced on purpose (see Plan.balanceExempt). */
+  exempt: boolean
 }
 
 /** The plan's weekly volume for each opposite-muscle pair, judged like the balance card. */
@@ -93,7 +101,7 @@ export function planBalance(plan: Plan, exercises: Record<string, Exercise>, pai
     const b = planWeeklySets(plan, exercises, p.b.muscles)
     const ratio = b === 0 ? (a > 0 ? Number.POSITIVE_INFINITY : 0) : a / b
     const ok = ratio >= v.aim * (1 - v.tolerance) && (v.atLeast === true || ratio <= v.aim * (1 + v.tolerance))
-    return [{ pairId: p.id, a, b, ok }]
+    return [{ pairId: p.id, a, b, ok, exempt: plan.balanceExempt?.pairIds.includes(p.id) ?? false }]
   })
 }
 

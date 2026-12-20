@@ -2,7 +2,7 @@ import type { Exercise, Technique } from '../../domain/models'
 import type { ItemPrescription, PlanItem } from '../../domain/plans'
 import { ProgressRing } from '../components/ProgressRing'
 import type { Row } from '../components/setRows'
-import { exerciseName, formatKg, strengthActionText, techniqueText } from '../format'
+import { exerciseName, formatKg, kneeRangeText, strengthActionText, techniqueText, tempoText } from '../format'
 import type { GoalView } from '../state/derive'
 
 interface Props {
@@ -46,6 +46,11 @@ export function PlanItemCard({ item, exercise, names, prescription, goal, rows, 
       </p>
       {prescription.technique && <p className="small">➕ With {techniqueText[prescription.technique]}</p>}
       {prescription.action && prescription.action !== 'start' && <p className="small muted">{strengthActionText[prescription.action]}</p>}
+      {(item.tempo || item.kneeRangeDeg) && (
+        <p className="small">
+          {[item.tempo && `⏱ ${tempoText(item.tempo)}`, item.kneeRangeDeg && `🦵 ${kneeRangeText(item.kneeRangeDeg)}`].filter(Boolean).join(' · ')}
+        </p>
+      )}
       {item.note && <p className="small muted">{item.note}</p>}
 
       <div className="set-grid">

@@ -6,6 +6,59 @@ import type { Plan, TimeConfig } from '../domain/plans'
 
 export const plans: Plan[] = [
   {
+    id: 'knee-base',
+    name: 'Knee-first base · 3 leg days',
+    summary: '3 days a week, ~50–65 min each. Heavy, slow leg work in knee-friendly ranges, calves and hips; upper body kept at maintenance.',
+    why: 'Built for kneecap (patellofemoral) pain before a running block. Quads and hips get most of the work, because for kneecap pain the guidelines point to quadriceps and hip strengthening (Crossley/Collins consensus statements). Tempo lifts follow the heavy slow resistance method used for tendons (Kongsgaard 2009). Knee ranges stay where the kneecap is under the least stress (Steinkamp 1993, a biomechanics study). Pain up to 3/10 during a set is fine if the knee is back to normal the next morning.',
+    windowId: 'strength',
+    balanceExempt: {
+      pairIds: ['hamstrings-quads'],
+      reason:
+        'Quad-focused on purpose: quad strength is what eases kneecap pain. Hamstrings get Romanian deadlifts and Nordic curls (~6 sets a week), enough for running; matching the quads set for set would add fatigue with no benefit to the knee.',
+    },
+    days: [
+      {
+        id: 'a',
+        title: 'A · Squat and calves',
+        items: [
+          { exerciseId: 'spanish-squat', sets: 4, holdSec: [30, 45], kneeRangeDeg: [60, 70], note: 'Warm-up: often eases kneecap pain for an hour or two.' },
+          { exerciseId: 'box-squat', sets: 4, reps: [5, 6], main: true, tempo: '2-1-1', kneeRangeDeg: [0, 90], note: 'Box at a height where the knee bends no more than ~90° without pain. Lower it only after two good weeks.' },
+          { exerciseId: 'romanian-deadlift', sets: 3, reps: [6, 8], superset: 'C1', tempo: '3-0-1' },
+          { exerciseId: 'side-plank', sets: 3, holdSec: [20, 40], superset: 'C2', note: 'Lift the top leg slowly 6–8 times during each hold.' },
+          { exerciseId: 'seated-calf-raise', sets: 3, reps: [12, 15], superset: 'D1', tempo: '2-0-1' },
+          { exerciseId: 'tibialis-raise', sets: 2, reps: [15, 20], superset: 'D2' },
+          { exerciseId: 'bench-press', sets: 3, reps: [5, 8], superset: 'E1', note: 'Maintenance.' },
+          { exerciseId: 'pull-up', sets: 3, reps: [5, 8], superset: 'E2', note: 'Maintenance: stop 2 reps before failure.' },
+        ],
+      },
+      {
+        id: 'b',
+        title: 'B · Single leg and hips',
+        items: [
+          { exerciseId: 'split-squat-box', sets: 3, reps: [8, 10], main: true, tempo: '3-0-3', kneeRangeDeg: [0, 90], note: 'Heavy slow: count 3 s down and 3 s up. Raise the box if the front knee complains.' },
+          { exerciseId: 'hip-thrust', sets: 3, reps: [8, 10], superset: 'B1', tempo: '1-2-2', note: 'Hold 2 s at the top.' },
+          { exerciseId: 'nordic-curl', sets: 3, reps: [3, 5], superset: 'B2', note: 'Lower over 3 s; stop where you lose control.' },
+          { exerciseId: 'step-down', sets: 3, reps: [8, 10], superset: 'C1', tempo: '3-0-1', kneeRangeDeg: [0, 75], note: 'From a 10–15 cm step. Knee over the second toe, hips level.' },
+          { exerciseId: 'copenhagen-plank', sets: 3, holdSec: [15, 25], superset: 'C2', note: 'Short lever: knee on the bench.' },
+          { exerciseId: 'single-leg-calf-raise', sets: 3, reps: [10, 15], superset: 'D1', tempo: '2-0-1', note: 'Aim for 25 clean reps per leg before the long runs get long.' },
+          { exerciseId: 'ab-wheel', sets: 2, reps: [6, 10], superset: 'D2' },
+        ],
+      },
+      {
+        id: 'c',
+        title: 'C · Heavy and slow',
+        items: [
+          { exerciseId: 'trap-bar-deadlift', sets: 4, reps: [4, 6], main: true, kneeRangeDeg: [0, 90], note: 'High handles keep the knee bend moderate.' },
+          { exerciseId: 'leg-press', sets: 4, reps: [8, 15], main: true, tempo: '3-0-3', kneeRangeDeg: [0, 80], note: 'Heavy slow: start around 15 reps, go a little heavier each week, ~8 reps by week 6.' },
+          { exerciseId: 'leg-extension', sets: 3, reps: [10, 12], superset: 'C1', tempo: '2-0-3', kneeRangeDeg: [45, 90], note: 'Only from 90° to 45°: the last part to a straight knee is the hardest on the kneecap cartilage.' },
+          { exerciseId: 'single-leg-balance', sets: 2, holdSec: [30, 45], superset: 'C2' },
+          { exerciseId: 'db-overhead-press', sets: 3, reps: [6, 10], superset: 'D1', note: 'Maintenance.' },
+          { exerciseId: 'barbell-row', sets: 3, reps: [6, 10], superset: 'D2', note: 'Maintenance.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'legs-push-pull',
     name: 'Strength & balance · Legs / Push / Pull',
     summary: '3 days a week, ~50–55 min each. Big lifts first, core in every session.',

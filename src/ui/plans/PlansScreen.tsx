@@ -28,13 +28,14 @@ export function PlansScreen({ state, planId, today, navigate }: Props) {
       </header>
       {!planId && (
         <p className="small muted">
-          Ready-made weeks of 3 sessions, balanced between opposite muscles. Follow one and the home page shows your next workout.
+          Ready-made weeks of 3 sessions, balanced between opposite muscles unless a plan says why not. Follow one and the home page shows your next workout.
         </p>
       )}
 
       {shown.map((plan) => {
         const balance = planBalance(plan, exercises, balancePairs)
-        const failing = balance.filter((b) => !b.ok)
+        const failing = balance.filter((b) => !b.ok && !b.exempt)
+        const onPurpose = balance.filter((b) => !b.ok && b.exempt)
         const following = plan.id === activeId
         return (
           <section key={plan.id} className="card" aria-label={plan.name}>
@@ -44,10 +45,17 @@ export function PlansScreen({ state, planId, today, navigate }: Props) {
             </div>
             <p className="small muted">{plan.why}</p>
             <p className="small">
-              {failing.length === 0
-                ? `✓ Balanced on all ${balance.length} opposite-muscle pairs`
-                : `⚠ Unbalanced: ${failing.map((f) => f.pairId).join(', ')}`}
+              {failing.length > 0
+                ? `⚠ Unbalanced: ${failing.map((f) => f.pairId).join(', ')}`
+                : onPurpose.length === 0
+                  ? `✓ Balanced on all ${balance.length} opposite-muscle pairs`
+                  : `✓ Balanced on ${balance.length - onPurpose.length} of ${balance.length} opposite-muscle pairs`}
             </p>
+            {onPurpose.length > 0 && plan.balanceExempt && (
+              <p className="small muted">
+                ℹ Not balanced on purpose ({onPurpose.map((f) => f.pairId).join(', ')}): {plan.balanceExempt.reason}
+              </p>
+            )}
             <ol className="stack" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
               {plan.days.map((day, i) => (
                 <li key={day.id}>

@@ -135,6 +135,19 @@ export const techniqueText: Record<Technique, string> = {
   range: 'bigger range (e.g. deficit)',
 }
 
+/** '3-0-3' → 'Tempo 3 s down · 0 s pause · 3 s up'. Anything else is shown as given. */
+export function tempoText(tempo: string): string {
+  const parts = tempo.split('-')
+  if (parts.length !== 3) return `Tempo ${tempo}`
+  const [down, pause, up] = parts
+  return `Tempo: ${down} s down · ${pause} s pause · ${up} s up`
+}
+
+/** Knee bend to stay within (0° = straight). */
+export function kneeRangeText([least, most]: [number, number]): string {
+  return least === 0 ? `Knee bend up to ${most}°` : `Knee bend between ${least}° and ${most}° only`
+}
+
 export function formatKg(kg: number): string {
   return `${oneDecimal(kg)} kg`
 }
