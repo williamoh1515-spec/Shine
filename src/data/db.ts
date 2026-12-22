@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { CheckIn, Exercise, Goal, HabitCheck, MealNote, Session, TrainingWindow } from '../domain/models'
+import type { CheckIn, Exercise, Goal, HabitCheck, KneeCheck, MealNote, Session, TrainingWindow } from '../domain/models'
 
 export interface MetaEntry {
   key: string
@@ -24,6 +24,11 @@ export const V3_SCHEMA = {
   habitChecks: 'id, habitId, date',
 } as const
 
+export const V4_SCHEMA = {
+  ...V3_SCHEMA,
+  mealNotes: 'id, date',
+} as const
+
 // Schema changes always go through a new version() with a migration, plus a test.
 export class ShineDb extends Dexie {
   declare goals: Table<Goal, string>
@@ -34,6 +39,7 @@ export class ShineDb extends Dexie {
   declare catalogWindows: Table<TrainingWindow, string>
   declare habitChecks: Table<HabitCheck, string>
   declare mealNotes: Table<MealNote, string>
+  declare kneeChecks: Table<KneeCheck, string>
 
   constructor(name = 'shine') {
     super(name)
@@ -44,9 +50,11 @@ export class ShineDb extends Dexie {
     // v3: daily habit ticks (e.g. morning routine). Purely additive again.
     this.version(3).stores(V3_SCHEMA)
     // v4: meal notes (what was eaten, as said or typed). Purely additive again.
-    this.version(4).stores({
-      ...V3_SCHEMA,
-      mealNotes: 'id, date',
+    this.version(4).stores(V4_SCHEMA)
+    // v5: morning knee scores. Purely additive again (Session.kneePain is an optional field).
+    this.version(5).stores({
+      ...V4_SCHEMA,
+      kneeChecks: 'id, date',
     })
   }
 }

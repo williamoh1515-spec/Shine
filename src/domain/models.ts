@@ -156,6 +156,8 @@ export interface Session {
   kind: SessionKind
   setLogs: SetLog[]
   painFlag?: boolean
+  /** Knee pain during the session, 0–10. Missing = not asked. */
+  kneePain?: number
   /** 1 (awful) – 5 (great) */
   feeling?: number
   /** Set when logged from a plan day; used to suggest the next day of the plan. */
@@ -225,6 +227,15 @@ export interface HabitCheck {
   id: string
   habitId: string
   date: IsoDate
+}
+
+/** Knee pain on waking, 0–10. id = date: one score per morning. */
+export interface KneeCheck {
+  id: string
+  date: IsoDate
+  score: number
+  /** Asked when it was worse than usual: did it settle during the day? */
+  settled?: boolean
 }
 
 /** What was eaten, as said or typed; estimated later by sharing it with Claude. */

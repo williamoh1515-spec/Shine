@@ -2,6 +2,7 @@ import type { ProgressionConfig } from '../config/progression.config'
 import { blockWeekPrescription, type ActiveBlock, type BlockTemplate, type BlockWeek, type BlockWeekPrescription } from './block'
 import { activeModifier, type ProgressionModifier } from './checkIn'
 import { weekStart } from './dates'
+import { withKnee, type KneeLevel } from './knee'
 import { availableLoads } from './loads'
 import { currentGoalValue } from './metrics'
 import { activePlan } from './milestones'
@@ -45,6 +46,8 @@ export interface ProgramInput {
   config: ProgressionConfig
   profile?: Profile
   /** The training block being followed; its goal gets the block's week instead of the generic model. */
+  /** Current knee signal; undefined when the knee isn't tracked. */
+  knee?: KneeLevel
   block?: { template: BlockTemplate; active: ActiveBlock; weeks: BlockWeek[] }
 }
 
@@ -78,7 +81,8 @@ export function buildWeekProgram(input: ProgramInput): WeekProgram {
   const { goal, exercises, windowSessions, checkIns, today, config, profile } = input
   const exercise = exercises[goal.exerciseId]
   const currentValue = currentGoalValue(goal, windowSessions)
-  const modifier = activeModifier(goal.windowId, goal.id, windowSessions, checkIns)
+  const reported = activeModifier(goal.windowId, goal.id, windowSessions, checkIns)
+  const modifier = exercise === undefined ? reported : withKnee(reported, input.knee, exercise)
   const nextMilestone = activePlan(goal)?.milestones.find((m) => m.targetValue > currentValue)
   const common = {
     goalId: goal.id,

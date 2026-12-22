@@ -12,6 +12,7 @@
   --accent: #2a78d6;
   --accent-ink: #ffffff;
   --series-1: #2a78d6;
+  --series-2: #f47230;
   --good: #0ca30c;
   --good-text: #006300;
   --warning: #fab219;
@@ -38,6 +39,7 @@
     --accent: #3987e5;
     --accent-ink: #0b0b0b;
     --series-1: #3987e5;
+    --series-2: #e76624;
     --good-text: #0ca30c;
     --xp: #9085e9;
   }

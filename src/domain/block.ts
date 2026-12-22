@@ -1,7 +1,9 @@
+import type { KneeConfig } from '../config/knee.config'
 import type { ProgressionConfig } from '../config/progression.config'
 import type { ProgressionModifier } from './checkIn'
 import { addDays, diffDays, weekStart } from './dates'
-import type { IsoDate, Session } from './models'
+import { kneeAfterRun } from './knee'
+import type { IsoDate, KneeCheck, Session } from './models'
 import { longestRunDistanceSince } from './progression/running'
 
 // A dated training block towards a race: phases of weeks, a long-run ladder, easier weeks,
@@ -189,7 +191,7 @@ export function blockWeekPrescription(input: BlockWeekInput): BlockWeekPrescript
     const easy = Math.min(planned.shortRunM, longest30M)
     return { ...common, action: 'regress', longRunM: easy, shortRunM: easy }
   }
-  if (modifier.lighterLoad || modifier.suggestDeload) {
+  if (modifier.lighterLoad || modifier.hold || modifier.suggestDeload) {
     return { ...common, action: 'repeat', longRunM: Math.min(planned.longRunM, longest30M), shortRunM: planned.shortRunM }
   }
   const ladder = round100(longest30M * (1 + t.longRunStep))
@@ -201,7 +203,7 @@ export interface CheckpointStatus {
   longRunM: number
   /** Last day of the checkpoint week. */
   due: IsoDate
-  state: 'upcoming' | 'waiting' | 'passed' | 'missed'
+  state: 'upcoming' | 'waiting' | 'unscored' | 'passed' | 'missed'
   /** Longest run logged since the block started. */
   bestM: number
   passedOn?: IsoDate
@@ -210,7 +212,8 @@ export interface CheckpointStatus {
 
 /**
  * The go / no-go check: a long run of at least the checkpoint distance, with no pain reported in
- * the recovery days after it (any window). Until the recovery days are over the state is "waiting".
+ * the recovery days after it (any window) and, when the knee is tracked, a morning score in those
+ * days back at the usual level. Until then the state is "waiting"; without a score, "unscored".
  */
 export function checkpointStatus(
   t: BlockTemplate,
@@ -219,23 +222,30 @@ export function checkpointStatus(
   allSessions: Session[],
   exerciseId: string,
   today: IsoDate,
+  knee?: { checks: KneeCheck[]; config: KneeConfig },
 ): CheckpointStatus {
   const cp = t.checkpoint
   const due = addDays(block.startDate, 7 * cp.week - 1)
   const runs = runningSessions
     .filter((s) => s.date >= block.startDate && s.date <= today)
-    .flatMap((s) => s.setLogs.filter((l) => l.exerciseId === exerciseId && l.distanceM !== undefined).map((l) => ({ date: s.date, m: l.distanceM ?? 0 })))
+    .flatMap((s) => s.setLogs.filter((l) => l.exerciseId === exerciseId && l.distanceM !== undefined).map((l) => ({ date: s.date, kneePain: s.kneePain, m: l.distanceM ?? 0 })))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
   const bestM = runs.reduce((best, r) => Math.max(best, r.m), 0)
   const base = { week: cp.week, longRunM: cp.longRunM, due, bestM, fallback: cp.fallback }
   let waiting = false
+  let unscored = false
   for (const run of runs.filter((r) => r.m >= cp.longRunM)) {
     const pain = allSessions.some((s) => s.painFlag === true && s.date >= run.date && diffDays(s.date, run.date) <= cp.recoveryDays)
     if (pain) continue
-    if (diffDays(today, run.date) < cp.recoveryDays) waiting = true
+    const reaction = knee === undefined ? 'fine' : kneeAfterRun(run, knee.checks, cp.recoveryDays, knee.config)
+    const since = diffDays(today, run.date)
+    if (reaction === 'reacted') continue
+    if (since < cp.recoveryDays || (reaction === 'unscored' && since === cp.recoveryDays)) waiting = true
+    else if (reaction === 'unscored') unscored = true
     else return { ...base, state: 'passed', passedOn: run.date }
   }
   if (waiting) return { ...base, state: 'waiting' }
+  if (unscored) return { ...base, state: 'unscored' }
   return { ...base, state: today > due ? 'missed' : 'upcoming' }
 }
 

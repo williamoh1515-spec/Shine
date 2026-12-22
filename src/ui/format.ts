@@ -1,6 +1,7 @@
 import type { DayType, EvidenceLevel } from '../config/nutrition.config'
 import type { BlockAction, CheckpointStatus } from '../domain/block'
 import type { ProgressionModifier } from '../domain/checkIn'
+import type { KneeLevel, KneeReason } from '../domain/knee'
 import type { Exercise, FatigueTag, GoalMetric, IssueType, LoadType, MilestonePlan, ProgressionModel, Technique } from '../domain/models'
 import type { GoalSuggestion } from '../domain/naturalPace'
 import type { PriorBasis } from '../domain/priors'
@@ -160,14 +161,15 @@ export const blockActionText: Record<BlockAction, string> = {
   down: 'Easier week: shorter runs, the long run still steps up',
   taper: 'Taper: less running so you start the race fresh',
   race: 'Race week: two short easy runs, then the race',
-  repeat: 'Repeat week: it felt hard, so no step up',
-  regress: 'Pain reported → only short easy runs until a pain-free session',
+  repeat: 'Repeat week: no step up this time',
+  regress: 'Pain reported → only short easy runs until it settles',
   finished: 'Block finished',
 }
 
 export const checkpointText: Record<CheckpointStatus['state'], string> = {
   upcoming: 'Still to do',
   waiting: 'Done, now waiting two days to see how the knee reacts',
+  unscored: 'Distance done, but no knee score in the two mornings after. It only counts if the knee really was back to normal',
   passed: 'Passed: go for the full distance',
   missed: 'Not reached in time',
 }
@@ -209,6 +211,7 @@ export const strengthActionText: Record<StrengthAction, string> = {
   deload: 'Deload: same weight, fewer sets, let your body catch up',
   stallReset: 'Stalled 3 sessions → drop ~10% and build back',
   lighter: 'Felt too hard → lighter this time',
+  hold: 'Knee signal is amber → repeat last time, no step up',
   regress: 'Pain reported → progression paused, easier variation',
 }
 
@@ -249,9 +252,27 @@ export const issueLabels: Record<IssueType, { title: string; icon: string; effec
   },
 }
 
+export const kneeLevelText: Record<KneeLevel, { title: string; effect: string }> = {
+  green: { title: '🟢 Knee fine.', effect: 'Train as planned.' },
+  amber: { title: '🟠 Hold.', effect: 'Repeat your last runs and leg weights, no step up.' },
+  red: { title: '🔴 Step back.', effect: 'Short easy runs, lighter and easier leg exercises (higher box, smaller knee bend). If it lasts, ask your physio.' },
+}
+
+export const kneeReasonText: Record<KneeReason, string> = {
+  noData: '',
+  calm: '',
+  sessionModerate: 'Your last session hurt a bit more than the green limit.',
+  sessionHigh: 'Your last session hurt too much.',
+  morningWorse: 'The knee was worse than usual in the morning.',
+  notSettled: 'The knee was worse in the morning and did not settle.',
+  rising: 'Pain has gone up three sessions in a row.',
+}
+
 export function activeAdjustments(m: ProgressionModifier): string[] {
   const out: string[] = []
-  if (m.paused) out.push(issueLabels.pain.effect)
+  if (m.kneeStepBack) out.push(`${kneeLevelText.red.title} ${kneeLevelText.red.effect}`)
+  else if (m.paused) out.push(issueLabels.pain.effect)
+  if (m.hold) out.push(`${kneeLevelText.amber.title} ${kneeLevelText.amber.effect}`)
   if (m.lighterLoad) out.push(issueLabels.tooHard.effect)
   if (m.forceProgress) out.push(issueLabels.tooEasy.effect)
   if (m.suggestDeload) out.push(issueLabels.plateau.effect)

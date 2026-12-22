@@ -185,6 +185,7 @@ export function ExercisePanel({ state, windowId, exerciseId, today }: Props) {
           exerciseIds={loggable}
           exercises={exercisesById}
           today={today}
+          kneeCheck={state.knee !== undefined}
           suggestion={suggestionFrom(goalView?.program)}
           onSave={async (s) => {
             await addSession(s, today)
@@ -223,7 +224,8 @@ export function ExercisePanel({ state, windowId, exerciseId, today }: Props) {
                 <li key={s.id} className="row spread">
                   <span className="small">
                     <strong>{formatDate(s.date)}</strong> {s.kind !== 'training' && <span className="badge">{s.kind}</span>}{' '}
-                    {s.painFlag && <span className="badge warn">pain</span>}
+                    {s.painFlag && <span className="badge warn">pain</span>}{' '}
+                    {s.kneePain !== undefined && s.kneePain > 0 && <span className="badge">knee {s.kneePain}/10</span>}
                     <br />
                     <span className="muted">
                       {s.setLogs

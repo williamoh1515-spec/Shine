@@ -38,14 +38,15 @@ afterEach(async () => {
 })
 
 describe('database', () => {
-  it('opens the v4 schema with all tables', () => {
-    expect(database.verno).toBe(4)
+  it('opens the current schema with all tables', () => {
+    expect(database.verno).toBe(5)
     expect(database.tables.map((t) => t.name).sort()).toEqual([
       'catalogExercises',
       'catalogWindows',
       'checkIns',
       'goals',
       'habitChecks',
+      'kneeChecks',
       'mealNotes',
       'meta',
       'sessions',
@@ -64,14 +65,14 @@ describe('database', () => {
 
     const upgraded = new ShineDb(name)
     await upgraded.open()
-    expect(upgraded.verno).toBe(4)
+    expect(upgraded.verno).toBe(5)
     expect(await upgraded.catalogExercises.get('custom-x')).toBeDefined()
     expect(await upgraded.sessions.get('s1')).toBeDefined()
     expect(await upgraded.habitChecks.count()).toBe(0)
     await upgraded.delete()
   })
 
-  it('upgrades a v3 database to v4 without losing data', async () => {
+  it('upgrades a v3 database to the current version without losing data', async () => {
     const name = `test-upgrade-v3-${++n}`
     const v3 = new Dexie(name)
     v3.version(1).stores(V1_SCHEMA)
@@ -84,7 +85,7 @@ describe('database', () => {
 
     const upgraded = new ShineDb(name)
     await upgraded.open()
-    expect(upgraded.verno).toBe(4)
+    expect(upgraded.verno).toBe(5)
     expect(await upgraded.habitChecks.get('morning:2026-12-20')).toBeDefined()
     expect(await upgraded.sessions.get('s1')).toBeDefined()
     expect(await upgraded.mealNotes.count()).toBe(0)
@@ -123,7 +124,7 @@ describe('database', () => {
 
     const upgraded = new ShineDb(name)
     await upgraded.open()
-    expect(upgraded.verno).toBe(4)
+    expect(upgraded.verno).toBe(5)
     expect(await upgraded.sessions.get('s1')).toMatchObject({ setLogs: [{ reps: 10 }] })
     expect(await upgraded.meta.get('seeded')).toBeDefined()
     expect(await upgraded.catalogExercises.count()).toBe(0)

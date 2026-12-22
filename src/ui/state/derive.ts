@@ -1,9 +1,10 @@
 import { gamificationConfig, progressionConfig } from '../../config/progression.config'
 import { balanceConfig, balancePairs } from '../../config/balance.config'
 import { habits as habitList } from '../../config/habits.config'
+import { kneeConfig } from '../../config/knee.config'
 import { blockTemplatesById } from '../../config/blocks.config'
 import { plansById } from '../../config/plans.config'
-import type { MealNote } from '../../domain/models'
+import type { KneeCheck, MealNote } from '../../domain/models'
 import { nutritionView, type NutritionView } from './nutritionView'
 import { dailyStreak, lastSevenDays, type DailyStreak, type WeekDot } from '../../domain/habits'
 import { BLOCK_RUN_EXERCISE } from '../../data/repositories/block'
@@ -21,6 +22,7 @@ import {
   type CheckpointStatus,
 } from '../../domain/block'
 import { activeModifier } from '../../domain/checkIn'
+import { kneeStatus, kneeTrend, withKnee, type KneeLevel, type KneeStatus, type KneeTrend } from '../../domain/knee'
 import { evaluateBalance, type BalanceResult } from '../../domain/balance'
 import type { Catalog } from '../../domain/catalog'
 import {
@@ -80,6 +82,11 @@ export interface WindowView {
   plannedPerWeek: number
 }
 
+export interface KneeView {
+  status: KneeStatus
+  trend: KneeTrend
+}
+
 export interface AppState {
   windows: WindowView[]
   /** Windows that are hidden until a goal is set (can be started from the landing page). */
@@ -100,6 +107,8 @@ export interface AppState {
   /** The training block being followed (e.g. a marathon), with this week's runs. */
   activeBlock?: BlockView
   nutrition: NutritionView
+  /** Knee check; present while following a race block or a plan that asks for it. */
+  knee?: KneeView
   sessions: Session[]
   goals: Goal[]
   checkIns: CheckIn[]
@@ -116,9 +125,14 @@ export function deriveAppState(
   habitChecks: HabitCheck[] = [],
   activeBlock: ActiveBlock | null = null,
   mealNotes: MealNote[] = [],
+  kneeChecks: KneeCheck[] = [],
 ): AppState {
   const { windows, exercisesById } = catalog
   const blockCtx = blockContext(activeBlock)
+  const kneeOn = blockCtx !== undefined || (active !== null && plansById[active.planId]?.kneeCheck === true)
+  const knee: KneeView | undefined = kneeOn
+    ? { status: kneeStatus(sessions, kneeChecks, today, kneeConfig), trend: kneeTrend(sessions, kneeChecks, exercisesById, today, kneeConfig) }
+    : undefined
   const goalViewsFor = (windowId: WindowId): GoalView[] => {
     const windowSessions = sessions.filter((s) => s.windowId === windowId)
     return goals
@@ -137,7 +151,7 @@ export function deriveAppState(
           history,
           milestones: milestoneStatuses(goal, history),
           program: buildWeekProgram({
-            goal, exercises: exercisesById, windowSessions, checkIns, today, config: progressionConfig, profile, block: blockCtx,
+            goal, exercises: exercisesById, windowSessions, checkIns, today, config: progressionConfig, profile, block: blockCtx, knee: knee?.status.level,
           }),
           suggestion:
             exercise === undefined
@@ -209,7 +223,7 @@ export function deriveAppState(
     [...w.goals, ...w.completedGoals].flatMap((g) => earnedMilestoneDates(g.goal, g.history)),
   )
 
-  const block = blockCtx && blockView(blockCtx, sessions, checkIns, today)
+  const block = blockCtx && blockView(blockCtx, sessions, checkIns, today, catalog, kneeChecks, knee?.status.level)
   return {
     windows: windowViews,
     dormantWindows,
@@ -228,6 +242,7 @@ export function deriveAppState(
       sessions, mealNotes, today, exercisesById, bodyMassKg: profile.bodyMassKg,
       raceDate: block?.active.raceDate, paceSecPerKm: block?.paceSecPerKm,
     }),
+    knee,
     sessions,
     goals,
     checkIns,
@@ -258,15 +273,25 @@ function blockContext(active: ActiveBlock | null): BlockContext | undefined {
   return { template, active, weeks: planBlock(template, active.startDate, active.baselineLongRunM) }
 }
 
-function blockView(ctx: BlockContext, sessions: Session[], checkIns: CheckIn[], today: IsoDate): BlockView {
+function blockView(
+  ctx: BlockContext,
+  sessions: Session[],
+  checkIns: CheckIn[],
+  today: IsoDate,
+  catalog: Catalog,
+  kneeChecks: KneeCheck[],
+  kneeLevel: KneeLevel | undefined,
+): BlockView {
   const runs = sessions.filter((s) => s.windowId === 'running')
-  const modifier = activeModifier('running', ctx.active.goalId, runs, checkIns)
+  const reported = activeModifier('running', ctx.active.goalId, runs, checkIns)
+  const run = catalog.exercisesById[BLOCK_RUN_EXERCISE]
+  const modifier = run ? withKnee(reported, kneeLevel, run) : reported
   return {
     ...ctx,
     week: blockWeekPrescription({
       template: ctx.template, block: ctx.active, weeks: ctx.weeks, sessions: runs, exerciseId: BLOCK_RUN_EXERCISE, modifier, running: progressionConfig.running, today,
     }),
-    checkpoint: checkpointStatus(ctx.template, ctx.active, runs, sessions, BLOCK_RUN_EXERCISE, today),
+    checkpoint: checkpointStatus(ctx.template, ctx.active, runs, sessions, BLOCK_RUN_EXERCISE, today, { checks: kneeChecks, config: kneeConfig }),
     paceSecPerKm: recentPaceSecPerKm(runs, BLOCK_RUN_EXERCISE),
   }
 }

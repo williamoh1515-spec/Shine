@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Exercise, IsoDate, Session, SessionKind, SetLog, Technique } from '../../domain/models'
 import { exerciseName, techniqueText } from '../format'
+import { ScorePicker } from './ScorePicker'
 import { emptyRow, toSetLog, type Row } from './setRows'
 
 interface Props {
@@ -11,10 +12,12 @@ interface Props {
   today: IsoDate
   /** Pre-fill from this week's program. */
   suggestion?: { loadKg?: number; reps?: number; sets?: number; seconds?: number; technique?: Technique }
+  /** Ask for a knee pain score with the session. */
+  kneeCheck?: boolean
   onSave: (session: Omit<Session, 'id'>) => Promise<void>
 }
 
-export function SetLogger({ windowId, exerciseIds, exercises, today, suggestion, onSave }: Props) {
+export function SetLogger({ windowId, exerciseIds, exercises, today, suggestion, kneeCheck = false, onSave }: Props) {
   const first = exerciseIds[0] ?? ''
   const initialRows = Array.from({ length: Math.max(1, suggestion?.sets ?? 1) }, () => emptyRow(first, suggestion))
   const [rows, setRows] = useState<Row[]>(initialRows)
@@ -22,6 +25,7 @@ export function SetLogger({ windowId, exerciseIds, exercises, today, suggestion,
   const [kind, setKind] = useState<SessionKind>('training')
   const [feeling, setFeeling] = useState<number | undefined>()
   const [pain, setPain] = useState(false)
+  const [kneePain, setKneePain] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -37,11 +41,12 @@ export function SetLogger({ windowId, exerciseIds, exercises, today, suggestion,
     setSaving(true)
     setError('')
     try {
-      await onSave({ date, windowId, kind, setLogs, painFlag: pain || undefined, feeling })
+      await onSave({ date, windowId, kind, setLogs, painFlag: pain || undefined, feeling, ...(kneeCheck ? { kneePain } : {}) })
       setRows([emptyRow(first, suggestion)])
       setKind('training')
       setFeeling(undefined)
       setPain(false)
+      setKneePain(0)
     } finally {
       setSaving(false)
     }
@@ -169,9 +174,15 @@ export function SetLogger({ windowId, exerciseIds, exercises, today, suggestion,
             </button>
           ))}
         </div>
+        {kneeCheck && (
+          <div>
+            <p className="small">🦵 Knee pain during the session (worst moment)</p>
+            <ScorePicker label="Knee pain during the session" value={kneePain} onPick={setKneePain} />
+          </div>
+        )}
         <label className="row" style={{ color: 'var(--text)' }}>
           <input type="checkbox" checked={pain} onChange={(e) => setPain(e.target.checked)} />
-          Something hurt (pauses progression, no XP lost)
+          {kneeCheck ? 'Something else hurt' : 'Something hurt'} (pauses progression, no XP lost)
         </label>
       </fieldset>
 

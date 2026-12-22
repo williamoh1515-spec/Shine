@@ -53,6 +53,7 @@ export function PlanItemCard({ item, exercise, names, prescription, goal, rows, 
       </p>
       {prescription.technique && <p className="small">➕ With {techniqueText[prescription.technique]}</p>}
       {prescription.action && prescription.action !== 'start' && <p className="small muted">{strengthActionText[prescription.action]}</p>}
+      {prescription.regression && prescription.action !== 'stallReset' && <p className="small">Easier version: {prescription.regression}</p>}
       {(item.tempo || item.kneeRangeDeg) && (
         <p className="small">
           {[item.tempo && `⏱ ${tempoText(item.tempo)}`, item.kneeRangeDeg && `🦵 ${kneeRangeText(item.kneeRangeDeg)}`].filter(Boolean).join(' · ')}

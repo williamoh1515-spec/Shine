@@ -58,6 +58,7 @@ export type StrengthAction =
   | 'deload'
   | 'stallReset'
   | 'lighter'
+  | 'hold'
   | 'regress'
 
 export type StrengthNote =
@@ -238,6 +239,8 @@ export function suggestStrength(input: StrengthInput): StrengthPrescription {
     sets: Math.min(params.maxSets, Math.max(params.workingSets, last.sets.length)),
     technique: last.technique,
   }
+  if (modifier.hold) return { ...current, action: 'hold', loadKg: last.loadKg, notes: [] }
+
   const [, top] = params.repRange
   const enoughSets = last.sets.length >= current.sets
   const allAtTop = last.sets.every((s) => (s.reps ?? 0) >= top)

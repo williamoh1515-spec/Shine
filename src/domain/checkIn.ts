@@ -6,6 +6,10 @@ export interface ProgressionModifier {
   paused: boolean
   /** "Too hard": repeat at a lighter load (fraction of the planned load). */
   lighterLoad: boolean
+  /** Amber knee signal: repeat the last step (same load, same distance). */
+  hold: boolean
+  /** Red knee signal: `paused` comes from the knee, not from a report in this window. */
+  kneeStepBack?: boolean
   /** "Too easy": allow the next progression step even without full RIR data. */
   forceProgress: boolean
   /** "Plateau": take a deload or swap the variation. */
@@ -17,6 +21,7 @@ export interface ProgressionModifier {
 export const NO_MODIFIER: ProgressionModifier = {
   paused: false,
   lighterLoad: false,
+  hold: false,
   forceProgress: false,
   suggestDeload: false,
   replanDates: false,
@@ -62,6 +67,7 @@ export function activeModifier(
   return {
     paused,
     lighterLoad: active.has('tooHard'),
+    hold: false,
     // Pain always wins over "too easy".
     forceProgress: active.has('tooEasy') && !paused,
     suggestDeload: active.has('plateau'),

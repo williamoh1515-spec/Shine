@@ -91,7 +91,7 @@ export function suggestRunning(input: RunningInput): RunningPrescription {
   if (logged === undefined) return make('start', longest)
   if (longest >= input.targetSec) return make('goalReached', input.targetSec)
   // Repeating a week beats adding load when the last week felt hard.
-  if (modifier.lighterLoad || modifier.suggestDeload) return make('repeat', longest)
+  if (modifier.lighterLoad || modifier.hold || modifier.suggestDeload) return make('repeat', longest)
   const step = modifier.forceProgress ? config.maxSingleRunIncrease : config.runIncrease
   return make('build', Math.min(input.targetSec, longest * (1 + step)))
 }

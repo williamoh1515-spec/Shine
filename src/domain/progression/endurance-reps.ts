@@ -45,7 +45,7 @@ export function suggestReps(input: RepsInput): RepsPrescription {
   const weekInCycle = Math.max(0, Math.floor(diffDays(today, lastTest) / 7))
 
   let step = weekInCycle
-  if (modifier.lighterLoad) step -= 1
+  if (modifier.lighterLoad || modifier.hold) step -= 1
   if (modifier.forceProgress) step += 1
   const fraction = Math.min(
     config.submaxFractionMax,
@@ -76,7 +76,8 @@ export function suggestReps(input: RepsInput): RepsPrescription {
   const sets = modifier.suggestDeload
     ? Math.max(1, Math.ceil(config.submaxSets / 2))
     : config.submaxSets
-  const testDue = weekInCycle >= config.maxTestEveryWeeks
+  // No max test while the knee signal says hold.
+  const testDue = !modifier.hold && weekInCycle >= config.maxTestEveryWeeks
 
   return {
     ...base,

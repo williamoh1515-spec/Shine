@@ -5,7 +5,7 @@ import { startBlock, stopBlock } from '../../data/repositories/block'
 import { blockStartFor, blockWeekNumber, peakLongRunM, phaseOf, totalWeeks } from '../../domain/block'
 import { addDays, diffDays } from '../../domain/dates'
 import { BlockWeekView } from '../components/BlockWeekView'
-import { checkpointText, formatDate, formatKm } from '../format'
+import { checkpointText, formatDate, formatKm, kneeLevelText } from '../format'
 import type { AppState } from '../state/derive'
 
 interface Props {
@@ -109,6 +109,14 @@ function BlockOverview({ state, today, navigate }: Props) {
           🏃 Log a run
         </button>
       </section>
+
+      {state.knee && (
+        <button className="card next-workout" onClick={() => navigate('#/knee')}>
+          <span className="small muted">Knee check · trend and rules</span>
+          <strong>{state.knee.status.reason === 'noData' ? '🦵 No scores yet' : kneeLevelText[state.knee.status.level].title}</strong>
+          {state.knee.status.level !== 'green' && <span className="small">{kneeLevelText[state.knee.status.level].effect}</span>}
+        </button>
+      )}
 
       {plan && (
         <button className="card next-workout" onClick={() => navigate(`#/plans/${plan.id}`)}>

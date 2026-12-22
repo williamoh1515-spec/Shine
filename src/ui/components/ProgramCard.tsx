@@ -109,7 +109,7 @@ const timedActionText: Record<TimedPrescription['action'], string> = {
   start: 'First session: find a hold you can do cleanly',
   addTime: 'Same load, a few seconds longer',
   increaseLoad: 'Every set reached the target → heavier, back to a shorter hold',
-  hold: 'Felt too hard → same time as last session',
+  hold: 'Same time as last session, no step up',
   regress: 'Pain reported → easier version, progression paused',
   maxed: 'Top of this progression: try a harder variation',
 }

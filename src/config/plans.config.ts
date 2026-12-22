@@ -12,6 +12,7 @@ export const plans: Plan[] = [
     summary: '3 days a week, ~50–65 min each. Heavy, slow leg work in knee-friendly ranges, calves and hips; upper body kept at maintenance.',
     why: 'Built for kneecap (patellofemoral) pain before a running block. Quads and hips get most of the work, because for kneecap pain the guidelines point to quadriceps and hip strengthening (Crossley/Collins consensus statements). Tempo lifts follow the heavy slow resistance method used for tendons (Kongsgaard 2009). Knee ranges stay where the kneecap is under the least stress (Steinkamp 1993, a biomechanics study). Pain up to 3/10 during a set is fine if the knee is back to normal the next morning.',
     windowId: 'strength',
+    kneeCheck: true,
     balanceExempt: {
       pairIds: ['hamstrings-quads'],
       reason:

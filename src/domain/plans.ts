@@ -1,6 +1,7 @@
 import type { BalancePair } from '../config/balance.config'
 import type { ProgressionConfig } from '../config/progression.config'
 import { activeModifier } from './checkIn'
+import { withKnee, type KneeLevel } from './knee'
 import { availableLoads } from './loads'
 import type { CheckIn, Exercise, Goal, IsoDate, MuscleGroup, Profile, Session, Technique } from './models'
 import { bestEstimatedOneRepMax } from './oneRepMax'
@@ -73,6 +74,8 @@ export interface Plan {
   why: string
   /** Window the sessions are logged in. */
   windowId: string
+  /** Ask for knee scores while following this plan. */
+  kneeCheck?: boolean
   days: PlanDay[]
   /** Opposite-muscle pairs this plan leaves unbalanced on purpose, with the reason shown to the user. */
   balanceExempt?: { pairIds: string[]; reason: string }
@@ -155,6 +158,8 @@ export interface ItemPrescription {
   seconds?: number
   technique?: Technique
   action?: StrengthAction
+  /** Easier version to use, when stepping back after pain. */
+  regression?: string
   /** Where the numbers come from. */
   source: 'goal' | 'history' | 'start'
 }
@@ -168,6 +173,8 @@ export interface PrescribeInput {
   profile: Profile
   exercises: Record<string, Exercise>
   windowId: string
+  /** Current knee signal; undefined when the knee isn't tracked. */
+  knee?: KneeLevel
   today: IsoDate
   config: ProgressionConfig
 }
@@ -184,23 +191,23 @@ const firstDate = (sessions: Session[], exerciseId: string, fallback: IsoDate) =
  * plan's sets and reps are shown and you find a starting weight.
  */
 export function prescribeItem(input: PrescribeInput): ItemPrescription {
-  const { item, exercise, goal, sessions, checkIns, profile, today, config, windowId } = input
+  const { item, exercise, goal, sessions, checkIns, profile, today, config, windowId, knee } = input
   const windowSessions = sessions.filter((s) => s.windowId === windowId)
-  const modifier = activeModifier(windowId, goal?.id, windowSessions, checkIns)
+  const modifier = withKnee(activeModifier(windowId, goal?.id, windowSessions, checkIns), knee, exercise)
   const logged = windowSessions.some((s) => s.setLogs.some((l) => l.exerciseId === exercise.id))
 
   if (goal !== undefined) {
-    const program = buildWeekProgram({ goal, exercises: input.exercises, windowSessions, checkIns, today, config, profile })
+    const program = buildWeekProgram({ goal, exercises: input.exercises, windowSessions, checkIns, today, config, profile, knee })
     const it = program.item
     if (it.kind === 'strength') {
       const p = it.prescription
-      return { sets: item.sets, repRange: p.repRange, reps: p.repRange[0], loadKg: p.loadKg, technique: p.technique, action: p.action, source: 'goal' }
+      return { sets: item.sets, repRange: p.repRange, reps: p.repRange[0], loadKg: p.loadKg, technique: p.technique, action: p.action, regression: p.regression, source: 'goal' }
     }
     if (it.kind === 'timed') {
-      return { sets: item.sets, seconds: it.prescription.seconds, loadKg: it.prescription.loadKg || undefined, source: 'goal' }
+      return { sets: item.sets, seconds: it.prescription.seconds, loadKg: it.prescription.loadKg || undefined, regression: it.prescription.regression, source: 'goal' }
     }
     if (it.kind === 'reps' && it.prescription.action !== 'test') {
-      return { sets: item.sets, reps: it.prescription.reps, source: 'goal' }
+      return { sets: item.sets, reps: it.prescription.reps, regression: it.prescription.regression, source: 'goal' }
     }
   }
 
@@ -223,7 +230,7 @@ export function prescribeItem(input: PrescribeInput): ItemPrescription {
       programStart: firstDate(windowSessions, exercise.id, today),
       today,
     })
-    return { sets: p.sets, repRange: p.repRange, reps: p.repRange[0], loadKg: p.loadKg, technique: p.technique, action: p.action, source: 'history' }
+    return { sets: p.sets, repRange: p.repRange, reps: p.repRange[0], loadKg: p.loadKg, technique: p.technique, action: p.action, regression: p.regression, source: 'history' }
   }
 
   if (exercise.progressionModel === 'timed') {
@@ -235,7 +242,7 @@ export function prescribeItem(input: PrescribeInput): ItemPrescription {
       loadIncrementKg: resolveStrengthParams(exercise, config).loadIncrementKg,
       modifier,
     })
-    return { sets: item.sets, seconds: p.seconds, loadKg: p.loadKg || undefined, source: logged ? 'history' : 'start' }
+    return { sets: item.sets, seconds: p.seconds, loadKg: p.loadKg || undefined, regression: p.regression, source: logged ? 'history' : 'start' }
   }
 
   // Bodyweight rep exercises: last time's best set as the prefill, inside the plan's range.
@@ -243,5 +250,5 @@ export function prescribeItem(input: PrescribeInput): ItemPrescription {
     .filter((s) => s.setLogs.some((l) => l.exerciseId === exercise.id && l.reps !== undefined))
     .sort((x, y) => (x.date < y.date ? 1 : -1))[0]
   const lastBest = last ? Math.max(...last.setLogs.filter((l) => l.exerciseId === exercise.id).map((l) => l.reps ?? 0)) : undefined
-  return { sets: item.sets, repRange: item.reps, reps: lastBest ?? item.reps?.[0], source: lastBest !== undefined ? 'history' : 'start' }
+  return { sets: item.sets, repRange: item.reps, reps: lastBest ?? item.reps?.[0], regression: modifier.paused ? exercise.regression : undefined, source: lastBest !== undefined ? 'history' : 'start' }
 }

@@ -272,3 +272,9 @@ details summary { cursor: pointer; min-height: 32px; display: flex; align-items:
 .rest-time { font-size: 1.75rem; min-width: 5.5ch; }
 /* Room to scroll the last card above the bar. */
 .rest-space { height: 150px; }
+
+/* Pain score 0–10: two rows of large buttons. */
+.score-picker { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.score-picker button { min-height: 44px; padding: 0; }
+.knee.amber { border-left: 4px solid var(--warning); }
+.knee.red { border-left: 4px solid var(--critical); }

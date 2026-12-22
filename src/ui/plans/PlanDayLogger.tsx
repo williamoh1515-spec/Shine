@@ -7,6 +7,8 @@ import type { SetLog } from '../../domain/models'
 import { dayAt, estimateMinutes, hasHomeVersion, prescribeItem, type Place } from '../../domain/plans'
 import { nextStep } from '../../domain/rest'
 import { GoalEditor } from '../components/GoalEditor'
+import { ScorePicker } from '../components/ScorePicker'
+import { kneeLevelText } from '../format'
 import { RestBar } from '../components/RestBar'
 import { useBeep } from '../hooks/useBeep'
 import { useLiveQuery } from '../hooks/useLiveQuery'
@@ -52,6 +54,9 @@ function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher
   const exercises = state.catalog.exercisesById
   const windowView = state.windows.find((w) => w.window.id === plan?.windowId)
 
+  const kneeLevel = state.knee?.status.level
+  const kneeCheck = state.knee !== undefined
+
   const items = useMemo(() => {
     if (!plan || !day) return []
     return day.items.flatMap((item) => {
@@ -60,11 +65,11 @@ function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher
       const goalView = windowView?.goals.find((g) => g.goal.exerciseId === item.exerciseId)
       const prescription = prescribeItem({
         item, exercise, goal: goalView?.goal, sessions: state.sessions, checkIns: state.checkIns,
-        profile: state.profile, exercises, windowId: plan.windowId, today, config: progressionConfig,
+        profile: state.profile, exercises, windowId: plan.windowId, knee: kneeLevel, today, config: progressionConfig,
       })
       return [{ item, exercise, goalView, prescription }]
     })
-  }, [plan, day, exercises, windowView, state.sessions, state.checkIns, state.profile, today])
+  }, [plan, day, exercises, windowView, state.sessions, state.checkIns, state.profile, kneeLevel, today])
 
   const [rows, setRows] = useState<Record<number, Row[]>>(() =>
     Object.fromEntries(
@@ -83,6 +88,7 @@ function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher
   const beep = useBeep()
   const [feeling, setFeeling] = useState<number>()
   const [pain, setPain] = useState(false)
+  const [kneePain, setKneePain] = useState(0)
   const [goalFor, setGoalFor] = useState<string>()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -120,7 +126,7 @@ function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher
     setSaving(true)
     try {
       await addSession(
-        { date: today, windowId: plan.windowId, kind: 'training', setLogs, planId: plan.id, planDayId: day.id, feeling, painFlag: pain || undefined, ...(place === 'home' ? { place } : {}) },
+        { date: today, windowId: plan.windowId, kind: 'training', setLogs, planId: plan.id, planDayId: day.id, feeling, painFlag: pain || undefined, ...(kneeCheck ? { kneePain } : {}), ...(place === 'home' ? { place } : {}) },
         today,
       )
       navigate('#/')
@@ -146,6 +152,12 @@ function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher
         the pair. Numbers are prefilled from your history or goals; change them to what you actually did.
         Tap Set done after each set: the rest starts, and the exercise is ticked after its last set.
       </p>
+
+      {kneeLevel !== undefined && kneeLevel !== 'green' && (
+        <p className={`notice small ${kneeLevel === 'red' ? 'pain' : ''}`}>
+          <strong>{kneeLevelText[kneeLevel].title}</strong> {kneeLevelText[kneeLevel].effect} Upper body as normal.
+        </p>
+      )}
 
       {items.map(({ item, exercise, goalView, prescription }, i) => (
         <PlanItemCard
@@ -174,9 +186,15 @@ function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher
             </button>
           ))}
         </div>
+        {kneeCheck && (
+          <div>
+            <p className="small">🦵 Knee pain during the workout (worst moment)</p>
+            <ScorePicker label="Knee pain during the workout" value={kneePain} onPick={setKneePain} />
+          </div>
+        )}
         <label className="row" style={{ color: 'var(--text)' }}>
           <input type="checkbox" checked={pain} onChange={(e) => setPain(e.target.checked)} />
-          Something hurt (pauses progression, no XP lost)
+          {kneeCheck ? 'Something else hurt' : 'Something hurt'} (pauses progression, no XP lost)
         </label>
         {error && (
           <p className="notice pain small" role="alert">

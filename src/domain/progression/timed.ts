@@ -71,11 +71,12 @@ export function suggestTimed(input: TimedInput): TimedPrescription {
     }
   }
   const reachedTarget = last.sets >= sets && last.minSec >= maxHold
-  if (modifier.lighterLoad || !(reachedTarget || modifier.forceProgress)) {
-    const step = modifier.lighterLoad ? 0 : config.holdIncrementSec
+  const repeat = modifier.lighterLoad || modifier.hold
+  if (repeat || !(reachedTarget || modifier.forceProgress)) {
+    const step = repeat ? 0 : config.holdIncrementSec
     return {
       ...base,
-      action: modifier.lighterLoad ? 'hold' : 'addTime',
+      action: repeat ? 'hold' : 'addTime',
       seconds: Math.min(maxHold, last.minSec + step),
       loadKg: last.loadKg,
     }

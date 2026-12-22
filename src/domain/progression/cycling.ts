@@ -71,7 +71,7 @@ export function suggestCycling(input: CyclingInput): CyclingPrescription {
   } else if (recoveryWeek || modifier.suggestDeload) {
     action = 'recovery'
     weeklyMinutes = reference * config.recoveryVolumeFraction
-  } else if (modifier.lighterLoad) {
+  } else if (modifier.lighterLoad || modifier.hold) {
     action = 'hold'
     weeklyMinutes = reference
   }

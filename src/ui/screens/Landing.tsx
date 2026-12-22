@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { planTimeConfig } from '../../config/plans.config'
 import { estimateMinutes } from '../../domain/plans'
+import { KneeCard } from '../components/KneeCard'
 import { HabitCard } from '../components/HabitCard'
 import { ProgressRing } from '../components/ProgressRing'
 import { WindowEditor } from '../components/WindowEditor'
@@ -15,7 +16,7 @@ interface Props {
 
 /** Home: progress header, next workout, and tiles for each area and plans. */
 export function Landing({ state, today, navigate }: Props) {
-  const { level, streak, activePlan } = state
+  const { level, streak, activePlan, knee } = state
   const weekDone = Math.min(streak.thisWeekSessions, streak.target)
   const [creating, setCreating] = useState(false)
   const next = activePlan?.next
@@ -62,6 +63,10 @@ export function Landing({ state, today, navigate }: Props) {
           </div>
         </div>
       </section>
+
+      {knee && (knee.status.due || knee.status.todayCheck || knee.status.level !== 'green') && (
+        <KneeCard view={knee} today={today} onOpen={() => navigate('#/knee')} />
+      )}
 
       {state.habits.map((h) => (
         <HabitCard key={h.habit.id} view={h} today={today} />
