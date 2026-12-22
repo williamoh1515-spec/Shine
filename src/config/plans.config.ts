@@ -1,4 +1,5 @@
 import type { Plan, TimeConfig } from '../domain/plans'
+import type { RestConfig } from '../domain/rest'
 
 // Ready-made plans. Exercises come from the catalog; a unit test checks every plan against the
 // opposite-muscle balance pairs (balance.config.ts), so an edit can't unbalance it silently.
@@ -167,3 +168,15 @@ export const planTimeConfig: TimeConfig = {
 }
 
 export const plansById: Record<string, Plan> = Object.fromEntries(plans.map((p) => [p.id, p]))
+
+// Rest between sets. Longer rest helps heavy lifts (Schoenfeld 2016: 3 min beat 1 min for strength
+// and size; Grgic 2018 review: >2 min for strength in trained people). For size, resting more than
+// ~60 s helps a little and more than ~90 s adds little (Singer 2024 meta-analysis). The exact
+// seconds are a compromise with a ~1 h session; the changeover is a practical guess.
+export const restConfig: RestConfig = {
+  mainSec: 150,
+  loadedSec: 90,
+  lightSec: 60,
+  supersetSec: 90,
+  changeoverSec: 20,
+}
