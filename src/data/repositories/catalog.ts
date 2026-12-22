@@ -87,3 +87,14 @@ export async function getPlanPlace(database: ShineDb = db): Promise<Place> {
 export async function setPlanPlace(place: Place, database: ShineDb = db): Promise<void> {
   await database.meta.put({ key: PLAN_PLACE_KEY, value: place })
 }
+
+const REST_SOUND_KEY = 'restSound'
+
+/** Beep at the end of a rest; on unless switched off. */
+export async function getRestSound(database: ShineDb = db): Promise<boolean> {
+  return (await database.meta.get(REST_SOUND_KEY))?.value !== false
+}
+
+export async function setRestSound(on: boolean, database: ShineDb = db): Promise<void> {
+  await database.meta.put({ key: REST_SOUND_KEY, value: on })
+}

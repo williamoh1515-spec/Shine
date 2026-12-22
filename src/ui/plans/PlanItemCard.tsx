@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { Exercise, Technique } from '../../domain/models'
 import type { ItemPrescription, PlanItem } from '../../domain/plans'
 import { ProgressRing } from '../components/ProgressRing'
@@ -15,8 +14,12 @@ interface Props {
   goal?: GoalView
   rows: Row[]
   done: boolean
+  /** Sets finished so far (each one starts a rest). */
+  setsDone: number
   onRows: (rows: Row[]) => void
   onDone: (done: boolean) => void
+  onSetDone: (rows?: Row[]) => void
+  onUndoSet: () => void
   onSetGoal: () => void
 }
 
@@ -29,15 +32,14 @@ function prescriptionText(p: ItemPrescription, exercise: Exercise): string {
 }
 
 /** One exercise of a plan day: prescription, editable set rows, goal, and how-to. */
-export function PlanItemCard({ item, exercise, names, prescription, goal, rows, done, onRows, onDone, onSetGoal }: Props) {
+export function PlanItemCard({ item, exercise, names, prescription, goal, rows, done, setsDone, onRows, onDone, onSetDone, onUndoSet, onSetGoal }: Props) {
   const model = exercise.progressionModel
   const timed = model === 'timed'
   const showLoad = exercise.loadType !== 'bodyweight' && (model === 'strength' || model === 'timed')
   const update = (i: number, patch: Partial<Row>) => onRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   const pairs = (exercise.pairWith ?? []).filter((id) => names[id] && !names[id]?.hidden)
-  // Timed exercises: each stop of the stopwatch fills the next set's seconds.
-  const [timedSet, setTimedSet] = useState(0)
-  const timedTarget = timed && timedSet < rows.length ? timedSet : undefined
+  // Timed exercises: each stop of the stopwatch fills the next set's seconds and finishes the set.
+  const timedTarget = timed && setsDone < rows.length ? setsDone : undefined
 
   return (
     <section className={`card plan-item ${done ? 'done' : ''}`} aria-label={exercise.name}>
@@ -62,10 +64,7 @@ export function PlanItemCard({ item, exercise, names, prescription, goal, rows, 
         <StopwatchBar
           resetOnStop
           target={`set ${timedTarget + 1}`}
-          onStop={(seconds) => {
-            onRows(withSeconds(rows, timedTarget, seconds))
-            setTimedSet(timedTarget + 1)
-          }}
+          onStop={(seconds) => onSetDone(withSeconds(rows, timedTarget, seconds))}
         />
       ) : (
         <StopwatchBar />
@@ -75,7 +74,7 @@ export function PlanItemCard({ item, exercise, names, prescription, goal, rows, 
         {rows.map((row, i) => (
           <div key={i} className="row">
             <span className="small muted" style={{ width: 20 }}>
-              {i + 1}
+              {i < setsDone ? '✓' : i + 1}
             </span>
             {showLoad && (
               <input
@@ -114,9 +113,20 @@ export function PlanItemCard({ item, exercise, names, prescription, goal, rows, 
         )}
       </div>
 
+      {setsDone < rows.length && !done && (
+        <button className="primary" onClick={() => onSetDone()}>
+          Set {setsDone + 1} done → rest
+        </button>
+      )}
+
       <div className="row wrap">
-        <button className={done ? '' : 'primary'} aria-pressed={done} onClick={() => onDone(!done)}>
-          {done ? '✓ Done' : 'Mark done'}
+        {setsDone > 0 && (
+          <button className="ghost small" onClick={onUndoSet}>
+            ↶ Undo set {setsDone}
+          </button>
+        )}
+        <button aria-pressed={done} onClick={() => onDone(!done)}>
+          {done ? '✓ Done' : 'Mark all done'}
         </button>
         {!goal && (
           <button className="ghost small" onClick={onSetGoal}>

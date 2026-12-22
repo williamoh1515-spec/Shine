@@ -1,11 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { plansById, planTimeConfig } from '../../config/plans.config'
+import { plansById, planTimeConfig, restConfig } from '../../config/plans.config'
 import { progressionConfig } from '../../config/progression.config'
-import { getPlanPlace, setPlanPlace } from '../../data/repositories/catalog'
+import { getPlanPlace, getRestSound, setPlanPlace, setRestSound } from '../../data/repositories/catalog'
 import { addSession, saveGoal } from '../../data/repositories/training'
 import type { SetLog } from '../../domain/models'
 import { dayAt, estimateMinutes, hasHomeVersion, prescribeItem, type Place } from '../../domain/plans'
+import { nextStep } from '../../domain/rest'
 import { GoalEditor } from '../components/GoalEditor'
+import { RestBar } from '../components/RestBar'
+import { useBeep } from '../hooks/useBeep'
 import { useLiveQuery } from '../hooks/useLiveQuery'
 import { emptyRow, toSetLog, type Row } from '../components/setRows'
 import type { AppState } from '../state/derive'
@@ -74,6 +77,10 @@ function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher
     ),
   )
   const [done, setDone] = useState<Record<number, boolean>>({})
+  const [setsDone, setSetsDone] = useState<Record<number, number>>({})
+  const [rest, setRest] = useState<{ id: number; seconds: number; next: string }>()
+  const sound = useLiveQuery(getRestSound) ?? true
+  const beep = useBeep()
   const [feeling, setFeeling] = useState<number>()
   const [pain, setPain] = useState(false)
   const [goalFor, setGoalFor] = useState<string>()
@@ -81,6 +88,28 @@ function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher
   const [saving, setSaving] = useState(false)
 
   if (!plan || !day) return <p>That plan day doesn't exist.</p>
+
+  /** One set finished: tick it, tick the exercise after its last set, and start the rest. */
+  const finishSet = (i: number, filled?: Row[]) => {
+    beep.unlock()
+    if (filled) setRows((all) => ({ ...all, [i]: filled }))
+    const count = (setsDone[i] ?? 0) + 1
+    setSetsDone((all) => ({ ...all, [i]: count }))
+    if (count >= (rows[i]?.length ?? 0)) setDone((all) => ({ ...all, [i]: true }))
+    const progress = items.map(({ item, exercise }, k) => {
+      const sets = rows[k]?.length ?? 0
+      return { item, exercise, sets, setsDone: k === i ? count : done[k] ? sets : (setsDone[k] ?? 0) }
+    })
+    const next = nextStep(progress, i, restConfig)
+    const nextExercise = next && items[next.index]?.exercise
+    setRest((r) => next && nextExercise && { id: (r?.id ?? 0) + 1, seconds: next.restSec, next: `${nextExercise.name} · set ${next.set}` })
+  }
+
+  const undoSet = (i: number) => {
+    setSetsDone((all) => ({ ...all, [i]: Math.max(0, (all[i] ?? 0) - 1) }))
+    setDone((all) => ({ ...all, [i]: false }))
+    setRest(undefined)
+  }
 
   const finish = async () => {
     const setLogs = items.flatMap((_, i) => (done[i] ? (rows[i] ?? []).map(toSetLog).filter((l): l is SetLog => l !== undefined) : []))
@@ -114,7 +143,8 @@ function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher
       {switcher}
       <p className="small muted">
         {plan.name} · ≈ {estimateMinutes(day, exercises, planTimeConfig)} min. Same letter = superset: alternate A1 and A2, rest after
-        the pair. Numbers are prefilled from your history or goals; change them to what you actually did, then tap Mark done.
+        the pair. Numbers are prefilled from your history or goals; change them to what you actually did.
+        Tap Set done after each set: the rest starts, and the exercise is ticked after its last set.
       </p>
 
       {items.map(({ item, exercise, goalView, prescription }, i) => (
@@ -127,6 +157,9 @@ function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher
           goal={goalView}
           rows={rows[i] ?? []}
           done={done[i] === true}
+          setsDone={setsDone[i] ?? 0}
+          onSetDone={(filled) => finishSet(i, filled)}
+          onUndoSet={() => undoSet(i)}
           onRows={(r) => setRows((all) => ({ ...all, [i]: r }))}
           onDone={(d) => setDone((all) => ({ ...all, [i]: d }))}
           onSetGoal={() => setGoalFor(item.exerciseId)}
@@ -154,6 +187,24 @@ function PlanDayWorkout({ state, planId, dayId, today, navigate, place, switcher
           {saving ? 'Saving…' : `Finish workout (${doneCount}/${items.length} done)`}
         </button>
       </section>
+
+      {rest && (
+        <>
+          <div className="rest-space" aria-hidden="true" />
+          <RestBar
+            key={rest.id}
+            seconds={rest.seconds}
+            next={rest.next}
+            sound={sound}
+            onSound={(on) => {
+              void setRestSound(on)
+              if (on) beep.play()
+            }}
+            onBeep={beep.play}
+            onClose={() => setRest(undefined)}
+          />
+        </>
+      )}
 
       {goalExercise && (
         <GoalEditor

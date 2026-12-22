@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ShineDb } from '../db'
-import { getPlanPlace, setPlanPlace } from './catalog'
+import { getPlanPlace, getRestSound, setPlanPlace, setRestSound } from './catalog'
 
 let database: ShineDb
 let n = 0
@@ -12,6 +12,14 @@ beforeEach(() => {
 afterEach(async () => {
   database.close()
   await database.delete()
+})
+
+describe('rest sound', () => {
+  it('is on until switched off, and remembers it', async () => {
+    expect(await getRestSound(database)).toBe(true)
+    await setRestSound(false, database)
+    expect(await getRestSound(database)).toBe(false)
+  })
 })
 
 describe('plan place', () => {
