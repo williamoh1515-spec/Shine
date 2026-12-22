@@ -5,6 +5,7 @@ import { useAppState } from './ui/hooks/useAppState'
 import { useToday } from './ui/hooks/useToday'
 import { PlanDayLogger } from './ui/plans/PlanDayLogger'
 import { PlansScreen } from './ui/plans/PlansScreen'
+import { FuelScreen } from './ui/screens/FuelScreen'
 import { Join } from './ui/screens/Join'
 import { Landing } from './ui/screens/Landing'
 import { MarathonScreen } from './ui/screens/MarathonScreen'
@@ -44,6 +45,7 @@ export default function App() {
       {route.name === 'landing' && <Landing state={state} today={today} navigate={navigate} />}
       {route.name === 'settings' && <Settings today={today} state={state} navigate={navigate} />}
       {route.name === 'share' && <ShareProfile navigate={navigate} />}
+      {route.name === 'fuel' && <FuelScreen state={state} today={today} navigate={navigate} />}
       {route.name === 'marathon' && <MarathonScreen state={state} today={today} navigate={navigate} />}
       {route.name === 'plans' && route.dayId === undefined && (
         <PlansScreen state={state} planId={route.planId} today={today} navigate={navigate} />

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { planTimeConfig } from '../../config/plans.config'
 import { estimateMinutes } from '../../domain/plans'
 import { HabitCard } from '../components/HabitCard'
-import { NutritionCard } from '../components/NutritionCard'
 import { ProgressRing } from '../components/ProgressRing'
 import { WindowEditor } from '../components/WindowEditor'
 import { formatDate, formatKm } from '../format'
@@ -24,7 +23,9 @@ export function Landing({ state, today, navigate }: Props) {
   return (
     <div className="stack">
       <header className="topbar">
-        <h1 className="grow">✨ Shine</h1>
+        <h1>✨ Shine</h1>
+        <button onClick={() => navigate('#/fuel')}>🍽 Fuel</button>
+        <span className="grow" />
         <button className="ghost" onClick={() => navigate('#/settings')} aria-label="Settings">
           ⚙️
         </button>
@@ -65,8 +66,6 @@ export function Landing({ state, today, navigate }: Props) {
       {state.habits.map((h) => (
         <HabitCard key={h.habit.id} view={h} today={today} />
       ))}
-
-      <NutritionCard view={state.nutrition} today={today} />
 
       {activePlan && next ? (
         <button className="card next-workout" onClick={() => navigate(`#/plans/${activePlan.plan.id}/${next.id}`)}>

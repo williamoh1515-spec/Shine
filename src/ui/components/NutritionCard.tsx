@@ -54,9 +54,7 @@ export function NutritionCard({ view, today }: Props) {
 
   return (
     <section className="card nutrition" aria-label="Today's fuel">
-      <h3>
-        <span aria-hidden="true">🍽</span> Today's fuel
-      </h3>
+      <h3>Daily targets</h3>
 
       <div className="chips" role="group" aria-label="Kind of day">
         {DAY_TYPES.map((d) => (
